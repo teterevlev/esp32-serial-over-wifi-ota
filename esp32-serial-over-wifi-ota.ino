@@ -365,6 +365,51 @@ static void handleInfo() {
   server.send(200, "application/json", json);
 }
 
+static void handleStatus() {
+  String ip = portalMode ? WiFi.softAPIP().toString() : WiFi.localIP().toString();
+  String json = "{";
+  json += "\"ok\":true";
+  json += ",\"host\":\"" + String(kHostname) + "\"";
+  json += ",\"id\":\"" DEVICE_ID_STR "\"";
+  json += ",\"ip\":\"" + ip + "\"";
+  json += ",\"mode\":\"" + String(portalMode ? "portal" : "sta") + "\"";
+  json += ",\"wifi_connected\":" + String((!portalMode && WiFi.status() == WL_CONNECTED) ? "true" : "false");
+  if (!portalMode && WiFi.status() == WL_CONNECTED) {
+    json += ",\"rssi\":" + String(WiFi.RSSI());
+    json += ",\"ssid\":\"";
+    String ssid = WiFi.SSID();
+    for (size_t i = 0; i < ssid.length(); i++) {
+      char c = ssid[i];
+      if (c == '"' || c == '\\') json += '\\';
+      json += c;
+    }
+    json += "\"";
+  }
+  json += ",\"uptime_ms\":" + String(millis());
+  json += ",\"free_heap\":" + String(ESP.getFreeHeap());
+  json += ",\"ws_clients\":" + String(webSocket.connectedClients());
+  json += "}";
+  server.send(200, "application/json", json);
+}
+
+// Write body to Serial; do not read Serial. Returns OK.
+static void handleSerialPost() {
+  String body;
+  if (server.hasArg("plain")) {
+    body = server.arg("plain");
+  } else if (server.hasArg("data")) {
+    body = server.arg("data");
+  } else if (server.hasArg("text")) {
+    body = server.arg("text");
+  }
+  if (body.isEmpty()) {
+    server.send(400, "text/plain", "empty body");
+    return;
+  }
+  Serial.write(reinterpret_cast<const uint8_t *>(body.c_str()), body.length());
+  server.send(200, "text/plain", "OK");
+}
+
 static void handleUpdate() {
   HTTPUpload &upload = server.upload();
   if (upload.status == UPLOAD_FILE_START) {
@@ -460,6 +505,8 @@ static void setupRoutes() {
   server.on("/api/networks", HTTP_GET, handleNetworksGet);
   server.on("/api/networks", HTTP_DELETE, handleNetworksDelete);
   server.on("/api/info", HTTP_GET, handleInfo);
+  server.on("/status", HTTP_GET, handleStatus);
+  server.on("/serial", HTTP_POST, handleSerialPost);
   server.on(
       "/update", HTTP_POST,
       []() { handleUpdateDone(); },

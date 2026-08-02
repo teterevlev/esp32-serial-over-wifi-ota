@@ -15,11 +15,17 @@ header .meta { color:var(--muted); font-size:12px; }
 #term { margin:0; padding:14px 16px; overflow:auto; font:13px/1.45 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
   white-space:pre-wrap; word-break:break-word; background:#07090c; color:#c6d0de; }
 #term .in { color:#9ad1ff; }
+#term .tag { color:var(--muted); margin-right:6px; }
+#term .tag.ws { color:#9ad1ff; }
+#term .tag.post { color:#c3a6ff; }
+#term .tag.post.err { color:var(--err); }
+#term .rx { color:#c6d0de; }
+#term .err { color:var(--err); }
 footer { border-top:1px solid var(--line); background:var(--panel); padding:10px 12px; display:flex; flex-direction:column; gap:10px; }
 .gh { color:var(--muted); font-size:14px; text-align:center; text-decoration:none; word-break:break-all; line-height:1.35; }
 .gh:hover { color:var(--acc); }
-.row { display:flex; gap:8px; }
-#cmd { flex:1; padding:10px 12px; border-radius:8px; border:1px solid var(--line); background:#0e131a; color:var(--fg);
+.row { display:flex; gap:8px; flex-wrap:wrap; }
+#cmd { flex:1; min-width:140px; padding:10px 12px; border-radius:8px; border:1px solid var(--line); background:#0e131a; color:var(--fg);
   font:13px ui-monospace,Menlo,Consolas,monospace; }
 #cmd:focus { outline:none; border-color:var(--acc); }
 button { padding:10px 14px; border:0; border-radius:8px; background:var(--acc); color:#fff; font-weight:600; cursor:pointer; }

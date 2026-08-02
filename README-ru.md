@@ -111,8 +111,26 @@ arduino-cli monitor --port /dev/cu.usbserial-0001 --config baudrate=115200
 ### В веб-интерфейсе
 
 1. Откройте `http://oleg-maket-<id>.local/`.
-2. Пишите в поле внизу — уходит в Serial.
-3. То, что устройство пишет в Serial, видно в терминале на странице.
+2. Введите текст в поле внизу.
+3. **Send WS** (Enter) — отправка по WebSocket (двусторонне: вывод устройства тоже виден в чате).
+4. **Send POST** — разовая запись по HTTP; в чате будет метка `[POST 200]` (или другой код). Ответа из Serial на этом пути нет.
+5. Исходящие строки помечаются `[WS]` или `[POST <code>]`.
+
+### HTTP API
+
+Запись в Serial (тело уходит как есть; ответ `OK`, порт не читается):
+
+```bash
+curl -X POST --data 'hello' http://oleg-maket-<id>.local/serial
+```
+
+Также принимаются form-поля `data` или `text`.
+
+Статус устройства (JSON: host, ip, mode, wifi, rssi, uptime, heap, ws clients, …):
+
+```bash
+curl http://oleg-maket-<id>.local/status
+```
 
 ## 9. Прошивка из Arduino IDE
 

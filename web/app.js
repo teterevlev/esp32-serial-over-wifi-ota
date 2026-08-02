@@ -15,6 +15,24 @@ function append(t, cls) {
   term.scrollTop = term.scrollHeight;
 }
 
+function appendOut(text, via, httpCode) {
+  const tag = document.createElement('span');
+  if (via === 'post') {
+    const ok = httpCode >= 200 && httpCode < 300;
+    tag.className = 'tag post' + (ok ? '' : ' err');
+    tag.textContent = '[POST ' + httpCode + '] ';
+  } else {
+    tag.className = 'tag ws';
+    tag.textContent = '[WS] ';
+  }
+  const body = document.createElement('span');
+  body.className = 'in';
+  body.textContent = text.endsWith('\n') ? text : text + '\n';
+  term.appendChild(tag);
+  term.appendChild(body);
+  term.scrollTop = term.scrollHeight;
+}
+
 function setWs(ok, text) {
   dot.className = 'dot' + (ok ? ' on' : '');
   wsstate.textContent = text;
@@ -28,21 +46,53 @@ function connectWs() {
   ws.onclose = () => { setWs(false, 'Serial offline — reconnecting…'); setTimeout(connectWs, 1500); };
   ws.onerror = () => ws.close();
   ws.onmessage = (ev) => {
-    if (typeof ev.data === 'string') append(ev.data);
-    else append(new TextDecoder().decode(ev.data));
+    if (typeof ev.data === 'string') append(ev.data, 'rx');
+    else append(new TextDecoder().decode(ev.data), 'rx');
   };
 }
 
-function sendLine() {
+function takeCmd() {
   const t = cmd.value;
-  if (!t || !ws || ws.readyState !== 1) return;
-  append(t + '\n', 'in');
-  ws.send(t + '\n');
+  if (!t) return null;
   cmd.value = '';
+  return t;
 }
 
-document.getElementById('send').onclick = sendLine;
-cmd.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); sendLine(); } });
+function sendWs() {
+  const t = takeCmd();
+  if (t === null) return;
+  if (!ws || ws.readyState !== 1) {
+    appendOut(t, 'ws');
+    append('(WebSocket offline)\n', 'err');
+    return;
+  }
+  appendOut(t, 'ws');
+  ws.send(t + '\n');
+}
+
+async function sendPost() {
+  const t = takeCmd();
+  if (t === null) return;
+  try {
+    const r = await fetch('/serial', {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain' },
+      body: t + '\n'
+    });
+    appendOut(t, 'post', r.status);
+    if (!r.ok) {
+      const txt = await r.text();
+      append('(error: ' + (txt || r.statusText) + ')\n', 'err');
+    }
+  } catch (e) {
+    appendOut(t, 'post', 0);
+    append('(error: ' + e.message + ')\n', 'err');
+  }
+}
+
+document.getElementById('sendWs').onclick = sendWs;
+document.getElementById('sendPost').onclick = sendPost;
+cmd.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); sendWs(); } });
 document.getElementById('clr').onclick = () => { term.textContent = ''; };
 
 function closeMenus() {

@@ -34,7 +34,8 @@ static const char APP_HTML[] PROGMEM = R"webasset(
 <footer>
   <div class="row">
     <input id="cmd" placeholder="send to Serial…" autocomplete="off" spellcheck="false">
-    <button id="send" type="button">↵</button>
+    <button id="sendWs" type="button">Send WS</button>
+    <button class="ghost" id="sendPost" type="button">Send POST</button>
   </div>
   <a class="gh" href="https://github.com/teterevlev/esp32-serial-over-wifi-ota" target="_blank" rel="noopener">github.com/teterevlev/esp32-serial-over-wifi-ota</a>
 </footer>
