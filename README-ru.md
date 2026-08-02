@@ -53,7 +53,9 @@ arduino-cli lib install WebSockets   # понадобится в этом про
 ./scripts/build.sh <id>
 ```
 
-Пример: `./scripts/build.sh 1` → устройство будет `oleg-maket-1.local`.
+Пример: `./scripts/build.sh 1` → hostname `oleg-maket-1.local`, бинарник `build/esp32-serial-over-wifi-ota-1.bin`.
+
+`<id>` — это токен препроцессора C, а не произвольная строка: подходят числа и простые идентификаторы вроде `21`, `lab`, `desk_2`. Не используйте дефисы (`lab-a` ломает сборку), точки (скрипты OTA считают это хостом), пробелы и другие спецсимволы.
 
 ## 3. Прошивка по проводу
 
@@ -88,9 +90,11 @@ arduino-cli lib install WebSockets   # понадобится в этом про
 Или по IP/URL:
 
 ```bash
-./scripts/upload-ota.sh 192.168.1.50
-./scripts/upload-ota.sh http://oleg-maket-1.local/update
+./scripts/upload-ota.sh 192.168.1.50 1
+./scripts/upload-ota.sh http://oleg-maket-1.local/update 1
 ```
+
+Если цель — IP/URL, вторым аргументом передайте `<firmware_id>`, чтобы взять нужный `build/esp32-serial-over-wifi-ota-<id>.bin`.
 
 Сборка и OTA одним шагом:
 

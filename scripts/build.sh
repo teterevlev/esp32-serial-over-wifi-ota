@@ -6,10 +6,11 @@ SKETCH_DIR="${ROOT_DIR}"
 BUILD_DIR="${ROOT_DIR}/build"
 FQBN="esp32:esp32:esp32"
 BOARD_OPTIONS="PartitionScheme=min_spiffs"
-BIN_NAME="esp32-serial-over-wifi-ota.ino.bin"
+CLI_BIN_NAME="esp32-serial-over-wifi-ota.ino.bin"
 
 DEVICE_ID="${1:?usage: $0 <device_id>}"
 HOSTNAME="oleg-maket-${DEVICE_ID}"
+BIN_NAME="esp32-serial-over-wifi-ota-${DEVICE_ID}.bin"
 CPP_FLAGS="-DDEVICE_ID=${DEVICE_ID}"
 
 FW_GIT="$(git -C "${ROOT_DIR}" rev-parse --short HEAD 2>/dev/null || echo unknown)"
@@ -44,6 +45,8 @@ arduino-cli compile \
   --output-dir "${BUILD_DIR}" \
   --warnings default \
   "${SKETCH_DIR}"
+
+cp -f "${BUILD_DIR}/${CLI_BIN_NAME}" "${BUILD_DIR}/${BIN_NAME}"
 
 echo "==> Done: ${BUILD_DIR}/${BIN_NAME}"
 ls -lh "${BUILD_DIR}/${BIN_NAME}"

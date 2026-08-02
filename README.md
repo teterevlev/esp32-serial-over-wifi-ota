@@ -53,7 +53,9 @@ From the project folder `esp32-serial-over-wifi-ota/`:
 ./scripts/build.sh <id>
 ```
 
-Example: `./scripts/build.sh 1` → device hostname `oleg-maket-1.local`.
+Example: `./scripts/build.sh 1` → hostname `oleg-maket-1.local`, binary `build/esp32-serial-over-wifi-ota-1.bin`.
+
+`<id>` is a C preprocessor token (not an arbitrary string): numbers and simple identifiers like `21`, `lab`, `desk_2` work. Avoid hyphens (`lab-a` breaks the build), dots (OTA scripts treat them as a host), spaces, and other special characters.
 
 ## 3. Flash over USB
 
@@ -88,9 +90,11 @@ Example: `./scripts/run-serial.sh 1 /dev/cu.usbserial-0001`.
 Or by IP/URL:
 
 ```bash
-./scripts/upload-ota.sh 192.168.1.50
-./scripts/upload-ota.sh http://oleg-maket-1.local/update
+./scripts/upload-ota.sh 192.168.1.50 1
+./scripts/upload-ota.sh http://oleg-maket-1.local/update 1
 ```
+
+When the target is an IP/URL, pass `<firmware_id>` as the second argument so the matching `build/esp32-serial-over-wifi-ota-<id>.bin` is used.
 
 Build and OTA in one step:
 
