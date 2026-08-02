@@ -15,10 +15,16 @@ header .meta { color:var(--muted); font-size:12px; }
 #term { margin:0; padding:14px 16px; overflow:auto; font:13px/1.45 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
   white-space:pre-wrap; word-break:break-word; background:#07090c; color:#c6d0de; }
 #term .in { color:#9ad1ff; }
-#term .tag { color:var(--muted); margin-right:6px; }
-#term .tag.ws { color:#9ad1ff; }
-#term .tag.post { color:#c3a6ff; }
-#term .tag.post.err { color:var(--err); }
+#term .chip {
+  display:inline-flex; align-items:center; justify-content:flex-start;
+  width:3.8em; height:1.35em; padding:0 4px; margin-right:6px; border-radius:4px;
+  font-size:10px; font-weight:600; letter-spacing:.02em; line-height:1;
+  vertical-align:text-bottom; user-select:none;
+}
+#term .chip.ws.out { background:#1a2a3a; color:#9ad1ff; }
+#term .chip.ws.in { background:#2a2438; color:#c3a6ff; }
+#term .chip.post.ok { background:#143528; color:var(--ok); }
+#term .chip.post.err { background:#3a1a1e; color:var(--err); }
 #term .rx { color:#c6d0de; }
 #term .err { color:var(--err); }
 footer { border-top:1px solid var(--line); background:var(--panel); padding:10px 12px; display:flex; flex-direction:column; gap:10px; }

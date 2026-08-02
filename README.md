@@ -4,6 +4,8 @@
 
 ESP32 web Serial terminal with OTA and drag-and-drop firmware upload. The device joins Wi‑Fi on its own (or starts an access point for setup). It is reachable as `oleg-maket-<id>.local`. From the browser you can read/write Serial and flash updates — after the first wired flash, a cable is optional.
 
+![Web Serial terminal](doc/img/1_terminal.png)
+
 ## 1. Install Arduino CLI
 
 ### macOS

@@ -15,20 +15,41 @@ function append(t, cls) {
   term.scrollTop = term.scrollHeight;
 }
 
-function appendOut(text, via, httpCode) {
-  const tag = document.createElement('span');
+function makeChip(via, opts) {
+  const chip = document.createElement('span');
   if (via === 'post') {
-    const ok = httpCode >= 200 && httpCode < 300;
-    tag.className = 'tag post' + (ok ? '' : ' err');
-    tag.textContent = '[POST ' + httpCode + '] ';
+    const code = opts.code | 0;
+    const ok = code >= 200 && code < 300;
+    chip.className = 'chip post' + (ok ? ' ok' : ' err');
+    chip.textContent = 'POST';
+    chip.title = 'POST ' + code;
   } else {
-    tag.className = 'tag ws';
-    tag.textContent = '[WS] ';
+    const dir = opts.dir || 'out';
+    chip.className = 'chip ws ' + dir;
+    chip.textContent = dir === 'in' ? 'WS ←' : 'WS →';
+    chip.title = 'WebSocket ' + (dir === 'in' ? 'RX' : 'TX');
   }
+  return chip;
+}
+
+function appendOut(text, via, httpCode) {
+  const chip = via === 'post'
+    ? makeChip('post', { code: httpCode })
+    : makeChip('ws', { dir: 'out' });
   const body = document.createElement('span');
   body.className = 'in';
   body.textContent = text.endsWith('\n') ? text : text + '\n';
-  term.appendChild(tag);
+  term.appendChild(chip);
+  term.appendChild(body);
+  term.scrollTop = term.scrollHeight;
+}
+
+function appendRx(text) {
+  const chip = makeChip('ws', { dir: 'in' });
+  const body = document.createElement('span');
+  body.className = 'rx';
+  body.textContent = text;
+  term.appendChild(chip);
   term.appendChild(body);
   term.scrollTop = term.scrollHeight;
 }
@@ -46,8 +67,8 @@ function connectWs() {
   ws.onclose = () => { setWs(false, 'Serial offline — reconnecting…'); setTimeout(connectWs, 1500); };
   ws.onerror = () => ws.close();
   ws.onmessage = (ev) => {
-    if (typeof ev.data === 'string') append(ev.data, 'rx');
-    else append(new TextDecoder().decode(ev.data), 'rx');
+    if (typeof ev.data === 'string') appendRx(ev.data);
+    else appendRx(new TextDecoder().decode(ev.data));
   };
 }
 
