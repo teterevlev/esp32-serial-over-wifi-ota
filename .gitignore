@@ -1,0 +1,16 @@
+# Сборка arduino-cli / IDE
+build/
+
+# Бинарники, если появятся вне build/
+*.bin
+*.elf
+*.map
+*.hex
+
+# ОС / редакторы
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+*~
