@@ -1,5 +1,6 @@
 # Сборка arduino-cli / IDE
 build/
+src/build_stamp.hpp
 
 # Бинарники, если появятся вне build/
 *.bin

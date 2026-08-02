@@ -22,6 +22,8 @@ header .meta { color:var(--muted); font-size:12px; }
 #term .rx { color:#c6d0de; }
 #term .err { color:var(--err); }
 footer { border-top:1px solid var(--line); background:var(--panel); padding:10px 12px; display:flex; flex-direction:column; gap:10px; }
+.foot-meta { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:8px 14px; }
+.ver { color:var(--muted); font-size:14px; font-variant-numeric:tabular-nums; }
 .gh { color:var(--muted); font-size:14px; text-align:center; text-decoration:none; word-break:break-all; line-height:1.35; }
 .gh:hover { color:var(--acc); }
 .row { display:flex; gap:8px; flex-wrap:wrap; }

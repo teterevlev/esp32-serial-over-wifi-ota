@@ -20,7 +20,10 @@ static const char PORTAL_HTML[] PROGMEM = R"webasset(
   <input id="pass" type="password" placeholder="network password" autocomplete="current-password">
   <button id="go" disabled>Connect</button>
   <div class="msg" id="msg"></div>
-  <a class="gh" href="https://github.com/teterevlev/esp32-serial-over-wifi-ota" target="_blank" rel="noopener">github.com/teterevlev/esp32-serial-over-wifi-ota</a>
+  <div class="foot-meta">
+    <span class="ver" id="ver">…</span>
+    <a class="gh" href="https://github.com/teterevlev/esp32-serial-over-wifi-ota" target="_blank" rel="noopener">github.com/teterevlev/esp32-serial-over-wifi-ota</a>
+  </div>
 </div>
 
 <script src="/portal.js"></script>

@@ -72,4 +72,10 @@ go.onclick = async () => {
 
 scan();
 setInterval(scan, 12000);
+
+fetch('/api/info').then(r => r.json()).then(j => {
+  if (j.version) {
+    document.getElementById('ver').textContent = j.version;
+  }
+}).catch(() => {});
 )webasset";

@@ -20,7 +20,9 @@
   .msg { margin-top:14px; padding:12px; border-radius:10px; display:none; }
   .msg.ok { display:block; background:#143526; color:var(--ok); }
   .msg.err { display:block; background:#3a1c22; color:var(--err); }
-  .gh { display:block; margin-top:20px; color:var(--muted); font-size:14px; text-align:center; text-decoration:none; word-break:break-all; line-height:1.35; }
+  .foot-meta { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:8px 14px; margin-top:20px; }
+  .ver { color:var(--muted); font-size:14px; font-variant-numeric:tabular-nums; }
+  .gh { color:var(--muted); font-size:14px; text-align:center; text-decoration:none; word-break:break-all; line-height:1.35; }
   .gh:hover { color:var(--acc); }
   .spin { display:inline-block; width:14px; height:14px; border:2px solid #fff3; border-top-color:#fff;
     border-radius:50%; animation:s .7s linear infinite; vertical-align:-2px; margin-right:8px; }

@@ -37,7 +37,10 @@ static const char APP_HTML[] PROGMEM = R"webasset(
     <button id="sendWs" type="button">Send WS</button>
     <button class="ghost" id="sendPost" type="button">Send POST</button>
   </div>
-  <a class="gh" href="https://github.com/teterevlev/esp32-serial-over-wifi-ota" target="_blank" rel="noopener">github.com/teterevlev/esp32-serial-over-wifi-ota</a>
+  <div class="foot-meta">
+    <span class="ver" id="ver">…</span>
+    <a class="gh" href="https://github.com/teterevlev/esp32-serial-over-wifi-ota" target="_blank" rel="noopener">github.com/teterevlev/esp32-serial-over-wifi-ota</a>
+  </div>
 </footer>
 
 <div class="overlay" id="panelOta">

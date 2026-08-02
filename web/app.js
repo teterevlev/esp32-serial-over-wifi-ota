@@ -288,6 +288,9 @@ fetch('/api/info').then(r => r.json()).then(j => {
   document.getElementById('title').textContent = j.host;
   document.title = j.host;
   document.getElementById('ip').textContent = j.ip;
+  if (j.version) {
+    document.getElementById('ver').textContent = j.version;
+  }
 }).catch(() => {});
 
 setView('serial');
