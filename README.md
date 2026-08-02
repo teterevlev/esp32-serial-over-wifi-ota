@@ -63,6 +63,14 @@ Example: `./scripts/build.sh 1` → device hostname `oleg-maket-1.local`.
 
 Example: `./scripts/upload-serial.sh /dev/cu.usbserial-0001`.
 
+Build and flash in one step:
+
+```bash
+./scripts/run-serial.sh <id> <port>
+```
+
+Example: `./scripts/run-serial.sh 1 /dev/cu.usbserial-0001`.
+
 ## 4. Wi‑Fi setup
 
 1. Join the access point `oleg-maket-<id>-setup`.
@@ -82,6 +90,13 @@ Or by IP/URL:
 ```bash
 ./scripts/upload-ota.sh 192.168.1.50
 ./scripts/upload-ota.sh http://oleg-maket-1.local/update
+```
+
+Build and OTA in one step:
+
+```bash
+./scripts/run-ota.sh <id>
+./scripts/run-ota.sh <id> 192.168.1.50
 ```
 
 ## 6. Drag-and-drop upload

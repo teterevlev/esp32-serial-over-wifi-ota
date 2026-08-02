@@ -63,6 +63,14 @@ arduino-cli lib install WebSockets   # понадобится в этом про
 
 Пример: `./scripts/upload-serial.sh /dev/cu.usbserial-0001`.
 
+Сборка и прошивка одним шагом:
+
+```bash
+./scripts/run-serial.sh <id> <порт>
+```
+
+Пример: `./scripts/run-serial.sh 1 /dev/cu.usbserial-0001`.
+
 ## 4. Установка Wi‑Fi
 
 1. Подключитесь к точке доступа `oleg-maket-<id>-setup`.
@@ -82,6 +90,13 @@ arduino-cli lib install WebSockets   # понадобится в этом про
 ```bash
 ./scripts/upload-ota.sh 192.168.1.50
 ./scripts/upload-ota.sh http://oleg-maket-1.local/update
+```
+
+Сборка и OTA одним шагом:
+
+```bash
+./scripts/run-ota.sh <id>
+./scripts/run-ota.sh <id> 192.168.1.50
 ```
 
 ## 6. Загрузка drag and drop
