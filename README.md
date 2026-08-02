@@ -85,7 +85,8 @@ arduino-cli lib install WebSockets   # понадобится в этом про
 ## 6. Загрузка drag and drop
 
 1. Откройте `http://oleg-maket-<id>.local/`.
-2. Перетащите `.bin` из `build/` в область OTA на странице (или выберите файл).
+2. Меню ☰ → «Загрузка прошивки».
+3. Перетащите `.bin` из `build/` на экран (или выберите файл).
 
 ## 8. ESP32 Serial over Wifi
 
@@ -113,16 +114,26 @@ arduino-cli monitor --port /dev/cu.usbserial-0001 --config baudrate=115200
 
 ## 9. Прошивка из Arduino IDE
 
-Можно залить скетч кнопкой Upload (стрелка), без скриптов.
+Можно залить скетч кнопкой Upload (стрелка), без скриптов CLI.
+
+Интерфейс лежит в `web/` (`*.html`, `*.css`, `*.js`). Перед компиляцией их нужно превратить в заголовки `web/generated/*.html.h` (и `.css.h` / `.js.h`):
+
+```bash
+./scripts/embed-web.sh          # macOS / Linux
+scripts\embed-web.bat           # Windows
+```
+
+`./scripts/build.sh` вызывает embed автоматически. В Arduino IDE генерации нет — используйте уже лежащие в репозитории `web/generated/*`, либо сначала запустите `embed-web`, если правили файлы в `web/`.
 
 ### По проводу (USB)
 
-1. Откройте папку `esp32-serial-over-wifi-ota` в Arduino IDE (чтобы открылся `esp32-serial-over-wifi-ota.ino`).
-2. Установите библиотеку **WebSockets** (Sketch → Include Library → Manage Libraries), если ещё не стояла — см. [п. 1](#1-установка-arduino-cli).
-3. Board: **ESP32 Dev Module** (или совместимая ESP32).
-4. Partition Scheme: **Minimal SPIFFS (1.9MB APP with OTA)**.
-5. Port: ваш USB-serial (например `/dev/cu.usbserial-0001`).
-6. Нажмите Upload (→).
+1. При необходимости обновите UI: `./scripts/embed-web.sh` (или `.bat`).
+2. Откройте папку `esp32-serial-over-wifi-ota` в Arduino IDE (чтобы открылся `esp32-serial-over-wifi-ota.ino`).
+3. Установите библиотеку **WebSockets** (Sketch → Include Library → Manage Libraries), если ещё не стояла — см. [п. 1](#1-установка-arduino-cli).
+4. Board: **ESP32 Dev Module** (или совместимая ESP32).
+5. Partition Scheme: **Minimal SPIFFS (1.9MB APP with OTA)**.
+6. Port: ваш USB-serial (например `/dev/cu.usbserial-0001`).
+7. Нажмите Upload (→).
 
 `DEVICE_ID` через IDE не задаётся — будет `1` (`oleg-maket-1.local`). Другой id — через `./scripts/build.sh <id>` и загрузку скриптом.
 
@@ -130,9 +141,10 @@ arduino-cli monitor --port /dev/cu.usbserial-0001 --config baudrate=115200
 
 Нужна уже хотя бы одна успешная прошивка по USB и настроенный Wi‑Fi ([п. 4](#4-установка-wifi)). После подключения к сети устройство появляется в IDE как сетевой порт.
 
-1. Компьютер и ESP32 в одной Wi‑Fi сети.
-2. Tools → Port → выберите порт вида **`oleg-maket-1 at 192.168.x.x`** (не USB).
-3. Board и Partition Scheme — как при прошивке по проводу.
-4. Нажмите Upload (→).
+1. При необходимости: `./scripts/embed-web.sh` (если меняли `web/`).
+2. Компьютер и ESP32 в одной Wi‑Fi сети.
+3. Tools → Port → выберите порт вида **`oleg-maket-1 at 192.168.x.x`** (не USB).
+4. Board и Partition Scheme — как при прошивке по проводу.
+5. Нажмите Upload (→).
 
 Если сетевого порта нет: подождите несколько секунд, проверьте `http://oleg-maket-1.local/`, в Serial должно быть `mdns` / `ArduinoOTA`. Иногда помогает закрыть и снова открыть меню Port.

@@ -13,6 +13,7 @@ HOSTNAME="oleg-maket-${DEVICE_ID}"
 CPP_FLAGS="-DDEVICE_ID=${DEVICE_ID}"
 
 mkdir -p "${BUILD_DIR}"
+"${ROOT_DIR}/scripts/embed-web.sh"
 arduino-cli lib install WebSockets >/dev/null
 
 echo "==> Сборка ${HOSTNAME}"

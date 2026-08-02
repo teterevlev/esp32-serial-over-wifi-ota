@@ -1,0 +1,250 @@
+#pragma once
+#include <Arduino.h>
+// Generated from web/app.js — do not edit by hand
+// Re-run: scripts/embed-web.sh  (or scripts\embed-web.bat)
+static const char APP_JS[] PROGMEM = R"webasset(
+const term = document.getElementById('term');
+const cmd = document.getElementById('cmd');
+const status = document.getElementById('status');
+const drop = document.getElementById('drop');
+const dot = document.getElementById('dot');
+const wsstate = document.getElementById('wsstate');
+let ws;
+let currentView = 'serial';
+
+function append(t, cls) {
+  const s = document.createElement('span');
+  if (cls) s.className = cls;
+  s.textContent = t;
+  term.appendChild(s);
+  term.scrollTop = term.scrollHeight;
+}
+
+function setWs(ok, text) {
+  dot.className = 'dot' + (ok ? ' on' : '');
+  wsstate.textContent = text;
+}
+
+function connectWs() {
+  const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+  ws = new WebSocket(proto + '//' + location.hostname + ':81/');
+  ws.binaryType = 'arraybuffer';
+  ws.onopen = () => setWs(true, 'Serial online');
+  ws.onclose = () => { setWs(false, 'Serial offline — reconnect…'); setTimeout(connectWs, 1500); };
+  ws.onerror = () => ws.close();
+  ws.onmessage = (ev) => {
+    if (typeof ev.data === 'string') append(ev.data);
+    else append(new TextDecoder().decode(ev.data));
+  };
+}
+
+function sendLine() {
+  const t = cmd.value;
+  if (!t || !ws || ws.readyState !== 1) return;
+  append(t + '\n', 'in');
+  ws.send(t + '\n');
+  cmd.value = '';
+}
+
+document.getElementById('send').onclick = sendLine;
+cmd.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); sendLine(); } });
+document.getElementById('clr').onclick = () => { term.textContent = ''; };
+
+function closeMenus() {
+  document.querySelectorAll('.nav-menu').forEach(m => m.classList.remove('open'));
+}
+
+function setView(view) {
+  currentView = view;
+  closeMenus();
+  document.querySelectorAll('.overlay').forEach(el => el.classList.remove('open'));
+  if (view === 'ota') {
+    document.getElementById('panelOta').classList.add('open');
+  } else if (view === 'nets') {
+    document.getElementById('panelNets').classList.add('open');
+    loadNets();
+  }
+  document.querySelectorAll('[data-view]').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.view === view);
+  });
+}
+
+document.querySelectorAll('.nav').forEach(nav => {
+  const burger = nav.querySelector('.nav-burger');
+  const menu = nav.querySelector('.nav-menu');
+  burger.addEventListener('click', e => {
+    e.stopPropagation();
+    const wasOpen = menu.classList.contains('open');
+    closeMenus();
+    if (!wasOpen) menu.classList.add('open');
+  });
+  menu.addEventListener('click', e => e.stopPropagation());
+});
+
+document.addEventListener('click', closeMenus);
+
+document.querySelectorAll('[data-view]').forEach(btn => {
+  btn.addEventListener('click', () => setView(btn.dataset.view));
+});
+
+async function upload(file) {
+  if (!file) return;
+  const dropIdle = document.getElementById('dropIdle');
+  const dropBusy = document.getElementById('dropBusy');
+  const busyTitle = document.getElementById('busyTitle');
+  const busyDetail = document.getElementById('busyDetail');
+  const progressBar = document.getElementById('progressBar');
+  const fileInput = document.getElementById('file');
+
+  drop.classList.add('busy');
+  dropIdle.hidden = true;
+  dropBusy.hidden = false;
+  busyTitle.textContent = 'Загрузка прошивки…';
+  busyDetail.textContent = file.name + ' (' + file.size + ' байт)';
+  progressBar.classList.remove('indeterminate');
+  progressBar.style.width = '0%';
+  status.className = '';
+  status.textContent = '';
+  fileInput.disabled = true;
+
+  const fd = new FormData();
+  fd.append('firmware', file, file.name);
+
+  try {
+    let reachedHighProgress = false;
+    await new Promise((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open('POST', '/update');
+      xhr.timeout = 180000;
+      xhr.upload.onprogress = (e) => {
+        if (!e.lengthComputable) {
+          progressBar.classList.add('indeterminate');
+          return;
+        }
+        progressBar.classList.remove('indeterminate');
+        const pct = Math.max(1, Math.round((e.loaded / e.total) * 100));
+        if (pct >= 90) reachedHighProgress = true;
+        progressBar.style.width = pct + '%';
+        busyDetail.textContent = file.name + ' — ' + pct + '%';
+      };
+      xhr.onload = () => {
+        if (xhr.status >= 200 && xhr.status < 300) resolve(xhr.responseText);
+        else reject(new Error(xhr.responseText || ('HTTP ' + xhr.status)));
+      };
+      // после почти полной загрузки обрыв часто = reboot платы
+      xhr.onerror = () => {
+        if (reachedHighProgress) resolve('');
+        else reject(new Error('сеть оборвалась'));
+      };
+      xhr.ontimeout = () => reject(new Error('таймаут'));
+      xhr.send(fd);
+    });
+
+    progressBar.classList.remove('indeterminate');
+    progressBar.style.width = '100%';
+    busyTitle.textContent = 'Прошивка принята';
+    busyDetail.textContent = 'Устройство перезагружается…';
+    status.className = 'ok';
+    status.textContent = 'Ждём ответ после reboot, страница обновится автоматически';
+
+    // дать плате время уйти в reboot
+    await new Promise(r => setTimeout(r, 4000));
+    progressBar.classList.add('indeterminate');
+    busyTitle.textContent = 'Ожидание устройства…';
+
+    for (let i = 0; i < 45; i++) {
+      try {
+        const r = await fetch('/api/info', { cache: 'no-store' });
+        if (r.ok) {
+          busyTitle.textContent = 'Готово';
+          busyDetail.textContent = 'Обновляем страницу…';
+          status.className = 'ok';
+          status.textContent = 'Устройство снова в сети';
+          setTimeout(() => location.reload(), 400);
+          return;
+        }
+      } catch (_) { /* ещё offline */ }
+      busyDetail.textContent = 'попытка ' + (i + 1) + ' / 45';
+      await new Promise(r => setTimeout(r, 2000));
+    }
+    status.className = 'err';
+    status.textContent = 'Устройство не ответило — обновите страницу вручную';
+    drop.classList.remove('busy');
+    dropIdle.hidden = false;
+    dropBusy.hidden = true;
+    fileInput.disabled = false;
+  } catch (e) {
+    status.className = 'err';
+    status.textContent = 'Ошибка OTA: ' + e.message;
+    drop.classList.remove('busy');
+    dropIdle.hidden = false;
+    dropBusy.hidden = true;
+    fileInput.disabled = false;
+    progressBar.classList.remove('indeterminate');
+    progressBar.style.width = '0%';
+  }
+}
+
+drop.addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('over'); });
+drop.addEventListener('dragleave', () => drop.classList.remove('over'));
+drop.addEventListener('drop', e => {
+  e.preventDefault();
+  drop.classList.remove('over');
+  upload(e.dataTransfer.files[0]);
+});
+document.getElementById('file').onchange = e => upload(e.target.files[0]);
+
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+async function loadNets() {
+  const list = document.getElementById('netList');
+  list.innerHTML = '<div class="empty">Загрузка…</div>';
+  try {
+    const r = await fetch('/api/networks');
+    const j = await r.json();
+    if (!j.networks || !j.networks.length) {
+      list.innerHTML = '<div class="empty">Нет сохранённых сетей</div>';
+      return;
+    }
+    list.innerHTML = '';
+    j.networks.forEach(n => {
+      const el = document.createElement('div');
+      el.className = 'net';
+      el.innerHTML = '<div><span class="name">' + esc(n.ssid) + '</span>' +
+        (n.current ? '<span class="cur">сейчас</span>' : '') +
+        '</div><button class="danger" type="button">Удалить</button>';
+      el.querySelector('button').onclick = () => deleteNet(n.ssid);
+      list.appendChild(el);
+    });
+  } catch (e) {
+    list.innerHTML = '<div class="empty">Ошибка загрузки</div>';
+  }
+}
+
+async function deleteNet(ssid) {
+  if (!confirm('Удалить сеть «' + ssid + '»?')) return;
+  try {
+    const r = await fetch('/api/networks', {
+      method: 'DELETE',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ssid })
+    });
+    const j = await r.json();
+    if (!j.ok) throw new Error(j.error || 'fail');
+    loadNets();
+  } catch (e) {
+    alert('Не удалось удалить: ' + e.message);
+  }
+}
+
+fetch('/api/info').then(r => r.json()).then(j => {
+  document.getElementById('title').textContent = j.host;
+  document.title = j.host;
+  document.getElementById('ip').textContent = j.ip;
+}).catch(() => {});
+
+setView('serial');
+connectWs();
+)webasset";
