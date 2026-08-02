@@ -16,7 +16,7 @@ mkdir -p "${BUILD_DIR}"
 "${ROOT_DIR}/scripts/embed-web.sh"
 arduino-cli lib install WebSockets >/dev/null
 
-echo "==> Сборка ${HOSTNAME}"
+echo "==> Building ${HOSTNAME}"
 arduino-cli compile \
   --fqbn "${FQBN}" \
   --board-options "${BOARD_OPTIONS}" \
@@ -26,5 +26,5 @@ arduino-cli compile \
   --warnings default \
   "${SKETCH_DIR}"
 
-echo "==> Готово: ${BUILD_DIR}/${BIN_NAME}"
+echo "==> Done: ${BUILD_DIR}/${BIN_NAME}"
 ls -lh "${BUILD_DIR}/${BIN_NAME}"

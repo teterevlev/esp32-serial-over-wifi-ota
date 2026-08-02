@@ -4,7 +4,7 @@
 // Re-run: scripts/embed-web.sh  (or scripts\embed-web.bat)
 static const char APP_HTML[] PROGMEM = R"webasset(
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -19,13 +19,13 @@ static const char APP_HTML[] PROGMEM = R"webasset(
       · IP <span id="ip">—</span></div>
   </div>
   <div class="hdr-actions">
-    <button class="ghost" id="clr" type="button">Очистить</button>
-    <nav class="nav" aria-label="Разделы">
-      <button class="ghost nav-burger" type="button" aria-label="Меню">☰</button>
+    <button class="ghost" id="clr" type="button">Clear</button>
+    <nav class="nav" aria-label="Sections">
+      <button class="ghost nav-burger" type="button" aria-label="Menu">☰</button>
       <div class="nav-menu">
         <button type="button" data-view="serial">Serial</button>
-        <button type="button" data-view="ota">Загрузка прошивки</button>
-        <button type="button" data-view="nets">Сохранённые сети</button>
+        <button type="button" data-view="ota">Firmware upload</button>
+        <button type="button" data-view="nets">Saved networks</button>
       </div>
     </nav>
   </div>
@@ -33,7 +33,7 @@ static const char APP_HTML[] PROGMEM = R"webasset(
 <pre id="term"></pre>
 <footer>
   <div class="row">
-    <input id="cmd" placeholder="отправить в Serial…" autocomplete="off" spellcheck="false">
+    <input id="cmd" placeholder="send to Serial…" autocomplete="off" spellcheck="false">
     <button id="send" type="button">↵</button>
   </div>
   <a class="gh" href="https://github.com/teterevlev/esp32-serial-over-wifi-ota" target="_blank" rel="noopener">github.com/teterevlev/esp32-serial-over-wifi-ota</a>
@@ -41,29 +41,29 @@ static const char APP_HTML[] PROGMEM = R"webasset(
 
 <div class="overlay" id="panelOta">
   <div class="overlay-bar">
-    <h2>Загрузка прошивки</h2>
-    <nav class="nav" aria-label="Разделы">
-      <button class="ghost nav-burger" type="button" aria-label="Меню">☰</button>
+    <h2>Firmware upload</h2>
+    <nav class="nav" aria-label="Sections">
+      <button class="ghost nav-burger" type="button" aria-label="Menu">☰</button>
       <div class="nav-menu">
         <button type="button" data-view="serial">Serial</button>
-        <button type="button" data-view="ota">Загрузка прошивки</button>
-        <button type="button" data-view="nets">Сохранённые сети</button>
+        <button type="button" data-view="ota">Firmware upload</button>
+        <button type="button" data-view="nets">Saved networks</button>
       </div>
     </nav>
   </div>
   <div class="overlay-body">
     <div id="drop">
       <div class="drop-idle" id="dropIdle">
-        <strong>Перетащите .bin сюда</strong>
-        <span>или
+        <strong>Drop a .bin here</strong>
+        <span>or
           <label style="color:var(--acc);cursor:pointer;text-decoration:underline">
-            выберите файл<input id="file" type="file" accept=".bin,application/octet-stream" hidden>
+            choose a file<input id="file" type="file" accept=".bin,application/octet-stream" hidden>
           </label>
         </span>
       </div>
       <div class="drop-busy" id="dropBusy" hidden>
         <div class="spinner" aria-hidden="true"></div>
-        <strong id="busyTitle">Загрузка прошивки…</strong>
+        <strong id="busyTitle">Uploading firmware…</strong>
         <div class="progress"><div class="progress-bar" id="progressBar"></div></div>
         <span id="busyDetail"></span>
       </div>
@@ -74,18 +74,18 @@ static const char APP_HTML[] PROGMEM = R"webasset(
 
 <div class="overlay" id="panelNets">
   <div class="overlay-bar">
-    <h2>Сохранённые сети</h2>
-    <nav class="nav" aria-label="Разделы">
-      <button class="ghost nav-burger" type="button" aria-label="Меню">☰</button>
+    <h2>Saved networks</h2>
+    <nav class="nav" aria-label="Sections">
+      <button class="ghost nav-burger" type="button" aria-label="Menu">☰</button>
       <div class="nav-menu">
         <button type="button" data-view="serial">Serial</button>
-        <button type="button" data-view="ota">Загрузка прошивки</button>
-        <button type="button" data-view="nets">Сохранённые сети</button>
+        <button type="button" data-view="ota">Firmware upload</button>
+        <button type="button" data-view="nets">Saved networks</button>
       </div>
     </nav>
   </div>
   <div class="overlay-body">
-    <div class="net-list" id="netList"><div class="empty">Загрузка…</div></div>
+    <div class="net-list" id="netList"><div class="empty">Loading…</div></div>
   </div>
 </div>
 

@@ -3,7 +3,7 @@
 // Generated from web/portal.js — do not edit by hand
 // Re-run: scripts/embed-web.sh  (or scripts\embed-web.bat)
 static const char PORTAL_JS[] PROGMEM = R"webasset(
-const hn = location.hostname || 'устройство';
+const hn = location.hostname || 'device';
 document.getElementById('hn').textContent = hn;
 let selected = '';
 const list = document.getElementById('list');
@@ -21,14 +21,14 @@ async function scan() {
     const nets = await r.json();
     list.innerHTML = '';
     if (!nets.length) {
-      list.innerHTML = '<div class="net">Сети не найдены — обновите страницу</div>';
+      list.innerHTML = '<div class="net">No networks found — refresh the page</div>';
       return;
     }
     nets.forEach(n => {
       const el = document.createElement('div');
       el.className = 'net';
       el.innerHTML = '<span>' + n.ssid.replace(/[<>&]/g,c=>({ '<':'&lt;','>':'&gt;','&':'&amp;' }[c])) +
-        (n.open ? ' <span class="rssi">открытая</span>' : '') +
+        (n.open ? ' <span class="rssi">open</span>' : '') +
         '</span><span class="rssi">' + n.rssi + ' dBm</span>';
       el.onclick = () => {
         [...list.children].forEach(x => x.classList.remove('sel'));
@@ -39,14 +39,14 @@ async function scan() {
       list.appendChild(el);
     });
   } catch (e) {
-    list.innerHTML = '<div class="net">Ошибка сканирования</div>';
+    list.innerHTML = '<div class="net">Scan failed</div>';
   }
 }
 
 go.onclick = async () => {
   if (!selected) return;
   go.disabled = true;
-  go.innerHTML = '<span class="spin"></span>Подключение…';
+  go.innerHTML = '<span class="spin"></span>Connecting…';
   show('', true);
   msg.style.display = 'none';
   try {
@@ -57,16 +57,16 @@ go.onclick = async () => {
     });
     const j = await r.json();
     if (j.ok) {
-      show('Подключено к «' + selected + '». Подключитесь к этой Wi‑Fi сети и откройте http://' + j.host + '.local/', true);
-      go.innerHTML = 'Готово';
+      show('Connected to “' + selected + '”. Join that Wi‑Fi network and open http://' + j.host + '.local/', true);
+      go.innerHTML = 'Done';
     } else {
-      show(j.error || 'Не удалось подключиться', false);
+      show(j.error || 'Could not connect', false);
       go.disabled = false;
-      go.textContent = 'Подключить';
+      go.textContent = 'Connect';
     }
   } catch (e) {
-    show('Связь с устройством потеряна — оно, возможно, уже в вашей сети. Откройте http://' +
-      document.getElementById('hn').textContent.replace('-setup','') + '.local/  (или oleg-maket-…)', true);
+    show('Lost contact with the device — it may already be on your network. Open http://' +
+      document.getElementById('hn').textContent.replace('-setup','') + '.local/  (or oleg-maket-…)', true);
   }
 };
 

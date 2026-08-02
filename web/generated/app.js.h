@@ -30,7 +30,7 @@ function connectWs() {
   ws = new WebSocket(proto + '//' + location.hostname + ':81/');
   ws.binaryType = 'arraybuffer';
   ws.onopen = () => setWs(true, 'Serial online');
-  ws.onclose = () => { setWs(false, 'Serial offline — reconnect…'); setTimeout(connectWs, 1500); };
+  ws.onclose = () => { setWs(false, 'Serial offline — reconnecting…'); setTimeout(connectWs, 1500); };
   ws.onerror = () => ws.close();
   ws.onmessage = (ev) => {
     if (typeof ev.data === 'string') append(ev.data);
@@ -99,8 +99,8 @@ async function upload(file) {
   drop.classList.add('busy');
   dropIdle.hidden = true;
   dropBusy.hidden = false;
-  busyTitle.textContent = 'Загрузка прошивки…';
-  busyDetail.textContent = file.name + ' (' + file.size + ' байт)';
+  busyTitle.textContent = 'Uploading firmware…';
+  busyDetail.textContent = file.name + ' (' + file.size + ' bytes)';
   progressBar.classList.remove('indeterminate');
   progressBar.style.width = '0%';
   status.className = '';
@@ -131,51 +131,51 @@ async function upload(file) {
         if (xhr.status >= 200 && xhr.status < 300) resolve(xhr.responseText);
         else reject(new Error(xhr.responseText || ('HTTP ' + xhr.status)));
       };
-      // после почти полной загрузки обрыв часто = reboot платы
+      // After nearly complete upload, a drop often means the board rebooted
       xhr.onerror = () => {
         if (reachedHighProgress) resolve('');
-        else reject(new Error('сеть оборвалась'));
+        else reject(new Error('network interrupted'));
       };
-      xhr.ontimeout = () => reject(new Error('таймаут'));
+      xhr.ontimeout = () => reject(new Error('timeout'));
       xhr.send(fd);
     });
 
     progressBar.classList.remove('indeterminate');
     progressBar.style.width = '100%';
-    busyTitle.textContent = 'Прошивка принята';
-    busyDetail.textContent = 'Устройство перезагружается…';
+    busyTitle.textContent = 'Firmware accepted';
+    busyDetail.textContent = 'Device is rebooting…';
     status.className = 'ok';
-    status.textContent = 'Ждём ответ после reboot, страница обновится автоматически';
+    status.textContent = 'Waiting after reboot — the page will reload automatically';
 
-    // дать плате время уйти в reboot
+    // Give the board time to enter reboot
     await new Promise(r => setTimeout(r, 4000));
     progressBar.classList.add('indeterminate');
-    busyTitle.textContent = 'Ожидание устройства…';
+    busyTitle.textContent = 'Waiting for device…';
 
     for (let i = 0; i < 45; i++) {
       try {
         const r = await fetch('/api/info', { cache: 'no-store' });
         if (r.ok) {
-          busyTitle.textContent = 'Готово';
-          busyDetail.textContent = 'Обновляем страницу…';
+          busyTitle.textContent = 'Done';
+          busyDetail.textContent = 'Reloading page…';
           status.className = 'ok';
-          status.textContent = 'Устройство снова в сети';
+          status.textContent = 'Device is back online';
           setTimeout(() => location.reload(), 400);
           return;
         }
-      } catch (_) { /* ещё offline */ }
-      busyDetail.textContent = 'попытка ' + (i + 1) + ' / 45';
+      } catch (_) { /* still offline */ }
+      busyDetail.textContent = 'attempt ' + (i + 1) + ' / 45';
       await new Promise(r => setTimeout(r, 2000));
     }
     status.className = 'err';
-    status.textContent = 'Устройство не ответило — обновите страницу вручную';
+    status.textContent = 'Device did not respond — reload the page manually';
     drop.classList.remove('busy');
     dropIdle.hidden = false;
     dropBusy.hidden = true;
     fileInput.disabled = false;
   } catch (e) {
     status.className = 'err';
-    status.textContent = 'Ошибка OTA: ' + e.message;
+    status.textContent = 'OTA error: ' + e.message;
     drop.classList.remove('busy');
     dropIdle.hidden = false;
     dropBusy.hidden = true;
@@ -200,12 +200,12 @@ function esc(s) {
 
 async function loadNets() {
   const list = document.getElementById('netList');
-  list.innerHTML = '<div class="empty">Загрузка…</div>';
+  list.innerHTML = '<div class="empty">Loading…</div>';
   try {
     const r = await fetch('/api/networks');
     const j = await r.json();
     if (!j.networks || !j.networks.length) {
-      list.innerHTML = '<div class="empty">Нет сохранённых сетей</div>';
+      list.innerHTML = '<div class="empty">No saved networks</div>';
       return;
     }
     list.innerHTML = '';
@@ -213,18 +213,18 @@ async function loadNets() {
       const el = document.createElement('div');
       el.className = 'net';
       el.innerHTML = '<div><span class="name">' + esc(n.ssid) + '</span>' +
-        (n.current ? '<span class="cur">сейчас</span>' : '') +
-        '</div><button class="danger" type="button">Удалить</button>';
+        (n.current ? '<span class="cur">current</span>' : '') +
+        '</div><button class="danger" type="button">Delete</button>';
       el.querySelector('button').onclick = () => deleteNet(n.ssid);
       list.appendChild(el);
     });
   } catch (e) {
-    list.innerHTML = '<div class="empty">Ошибка загрузки</div>';
+    list.innerHTML = '<div class="empty">Failed to load</div>';
   }
 }
 
 async function deleteNet(ssid) {
-  if (!confirm('Удалить сеть «' + ssid + '»?')) return;
+  if (!confirm('Delete network “' + ssid + '”?')) return;
   try {
     const r = await fetch('/api/networks', {
       method: 'DELETE',
@@ -235,7 +235,7 @@ async function deleteNet(ssid) {
     if (!j.ok) throw new Error(j.error || 'fail');
     loadNets();
   } catch (e) {
-    alert('Не удалось удалить: ' + e.message);
+    alert('Could not delete: ' + e.message);
   }
 }
 

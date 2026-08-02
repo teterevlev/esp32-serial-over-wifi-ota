@@ -11,11 +11,11 @@ BOARD_OPTIONS="PartitionScheme=min_spiffs"
 PORT="${1:?usage: $0 <serial_port>  (e.g. /dev/cu.usbserial-0001)}"
 
 if [[ ! -f "${BIN_PATH}" ]]; then
-  echo "Нет прошивки ${BIN_PATH} — сначала ./scripts/build.sh <id>"
+  echo "No firmware at ${BIN_PATH} — run ./scripts/build.sh <id> first"
   exit 1
 fi
 
-echo "==> Загрузка по Serial → ${PORT}"
+echo "==> Serial upload → ${PORT}"
 arduino-cli upload \
   --fqbn "${FQBN}" \
   --board-options "${BOARD_OPTIONS}" \
@@ -23,4 +23,4 @@ arduino-cli upload \
   --input-dir "${BUILD_DIR}" \
   "${SKETCH_DIR}"
 
-echo "==> Готово"
+echo "==> Done"

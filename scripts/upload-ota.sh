@@ -15,7 +15,7 @@ else
 fi
 
 if [[ ! -f "${BIN_PATH}" ]]; then
-  echo "Нет прошивки ${BIN_PATH} — сначала ./scripts/build.sh <id>"
+  echo "No firmware at ${BIN_PATH} — run ./scripts/build.sh <id> first"
   exit 1
 fi
 
@@ -32,8 +32,8 @@ RESP="$(cat /tmp/esp32-ota-response.txt 2>/dev/null || true)"
 echo "    HTTP ${HTTP_CODE}: ${RESP}"
 
 if [[ "${HTTP_CODE}" != "200" ]]; then
-  echo "OTA не удалась"
+  echo "OTA failed"
   exit 1
 fi
 
-echo "==> OTA принята, устройство перезагружается"
+echo "==> OTA accepted, device is rebooting"

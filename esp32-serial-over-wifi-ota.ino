@@ -14,7 +14,7 @@
 #include "web/generated/app.css.h"
 #include "web/generated/app.js.h"
 
-// Задаётся сборкой: -DDEVICE_ID=42  (см. build.sh)
+// Set at build time: -DDEVICE_ID=42  (see build.sh)
 #ifndef DEVICE_ID
 #define DEVICE_ID 1
 #endif
@@ -113,7 +113,7 @@ static void handleCaptive() {
 }
 
 static void handleScan() {
-  // Асинхронно: не блокируем надолго — WiFi.scanNetworks уже мог быть запущен
+  // Non-blocking: WiFi.scanNetworks may already be running
   int n = WiFi.scanComplete();
   if (n == WIFI_SCAN_RUNNING) {
     server.send(200, "application/json", "[]");
@@ -126,7 +126,7 @@ static void handleScan() {
   }
 
   String json = "[";
-  // уникальные SSID, лучший RSSI
+  // unique SSIDs, best RSSI
   for (int i = 0; i < n; i++) {
     String ssid = WiFi.SSID(i);
     if (ssid.isEmpty()) continue;
@@ -180,7 +180,7 @@ static void loadNets() {
     gNets[gNetCount].pass = pass;
     gNetCount++;
   }
-  // миграция со старого формата ssid/pass
+  // migrate from legacy ssid/pass keys
   if (gNetCount == 0) {
     String legacySsid = prefs.getString("ssid", "");
     String legacyPass = prefs.getString("pass", "");
@@ -214,7 +214,7 @@ static void upsertNet(const String &ssid, const String &pass) {
   for (uint8_t i = 0; i < gNetCount; i++) {
     if (gNets[i].ssid == ssid) {
       gNets[i].pass = pass;
-      // поднять в начало
+      // move to front
       WifiNet tmp = gNets[i];
       for (uint8_t j = i; j > 0; j--) gNets[j] = gNets[j - 1];
       gNets[0] = tmp;
@@ -223,7 +223,7 @@ static void upsertNet(const String &ssid, const String &pass) {
     }
   }
   if (gNetCount >= kMaxNets) {
-    // вытесняем последнюю
+    // drop the last entry
     gNetCount = kMaxNets - 1;
   }
   for (uint8_t i = gNetCount; i > 0; i--) gNets[i] = gNets[i - 1];
@@ -273,14 +273,14 @@ static String extractJsonString(const String &body, const char *key) {
 
 static void handleConnect() {
   if (!server.hasArg("plain")) {
-    server.send(400, "application/json", "{\"ok\":false,\"error\":\"нет тела\"}");
+    server.send(400, "application/json", "{\"ok\":false,\"error\":\"missing body\"}");
     return;
   }
   String body = server.arg("plain");
   String ssid = extractJsonString(body, "ssid");
   String pass = extractJsonString(body, "pass");
   if (ssid.isEmpty()) {
-    server.send(400, "application/json", "{\"ok\":false,\"error\":\"пустой SSID\"}");
+    server.send(400, "application/json", "{\"ok\":false,\"error\":\"empty SSID\"}");
     return;
   }
 
@@ -300,7 +300,7 @@ static void handleConnect() {
     WiFi.mode(WIFI_AP);
     dnsServer.start(kDnsPort, "*", WiFi.softAPIP());
     server.send(200, "application/json",
-                "{\"ok\":false,\"error\":\"не удалось подключиться (таймаут/пароль)\"}");
+                "{\"ok\":false,\"error\":\"could not connect (timeout/password)\"}");
     return;
   }
 
@@ -347,11 +347,11 @@ static void handleNetworksDelete() {
     ssid = server.arg("ssid");
   }
   if (ssid.isEmpty()) {
-    server.send(400, "application/json", "{\"ok\":false,\"error\":\"нет ssid\"}");
+    server.send(400, "application/json", "{\"ok\":false,\"error\":\"missing ssid\"}");
     return;
   }
   if (!removeNet(ssid)) {
-    server.send(404, "application/json", "{\"ok\":false,\"error\":\"не найдена\"}");
+    server.send(404, "application/json", "{\"ok\":false,\"error\":\"not found\"}");
     return;
   }
   Serial.printf("[wifi] removed «%s»\r\n", ssid.c_str());
@@ -426,7 +426,7 @@ static void onWsEvent(uint8_t num, WStype_t type, uint8_t *payload, size_t lengt
 
 static void startPortal() {
   portalMode = true;
-  // AP_STA — чтобы сканировать соседние сети, пока поднят setup-AP
+  // AP_STA so we can scan while the setup AP is up
   WiFi.mode(WIFI_AP_STA);
   String apSsid = kApSsidPrefix;
   WiFi.softAP(apSsid.c_str());
@@ -444,7 +444,7 @@ static void startStaServices() {
   ArduinoOTA.onEnd([]() { Serial.println("[ota] ArduinoOTA end"); });
   ArduinoOTA.onError([](ota_error_t e) { Serial.printf("[ota] ArduinoOTA err %u\r\n", e); });
   ArduinoOTA.begin();
-  // mDNS поднимает ArduinoOTA; добавляем http для браузера
+  // ArduinoOTA starts mDNS; add http for the browser UI
   MDNS.addService("http", "tcp", kHttpPort);
   Serial.printf("[mdns] %s.local  (IDE Network Port / HTTP)\r\n", kHostname);
 }
@@ -508,7 +508,7 @@ void loop() {
   server.handleClient();
   webSocket.loop();
 
-  // Serial → браузер
+  // Serial → browser
   while (Serial.available()) {
     char buf[128];
     size_t n = Serial.readBytes(buf, sizeof(buf));
