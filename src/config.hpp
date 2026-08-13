@@ -27,4 +27,5 @@ inline constexpr uint16_t kHttpPort = 80;
 inline constexpr uint16_t kDnsPort = 53;
 inline constexpr uint16_t kWsPort = 81;
 inline constexpr uint32_t kStaTimeoutMs = 20000;
+inline constexpr uint32_t kWifiReconnectIntervalMs = 10000;
 inline constexpr uint8_t kMaxNets = 8;

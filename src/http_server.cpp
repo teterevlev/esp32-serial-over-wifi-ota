@@ -150,6 +150,7 @@ void HttpServer::handleConnect() {
   app_.dns().stop();
 
   WiFi.mode(WIFI_AP_STA);
+  WiFi.setSleep(WIFI_PS_NONE);
   WiFi.begin(ssid.c_str(), pass.c_str());
   uint32_t start = millis();
   while (WiFi.status() != WL_CONNECTED && millis() - start < kStaTimeoutMs) {
