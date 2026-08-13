@@ -3,123 +3,112 @@
 // Generated from web/app.js — do not edit by hand
 // Re-run: scripts/embed-web.sh  (or scripts\embed-web.bat)
 static const char APP_JS[] PROGMEM = R"webasset(
-const term = document.getElementById('term');
-const cmd = document.getElementById('cmd');
 const status = document.getElementById('status');
 const drop = document.getElementById('drop');
 const dot = document.getElementById('dot');
 const wsstate = document.getElementById('wsstate');
+const lampsEl = document.getElementById('lamps');
+const btnSet = document.getElementById('btnSet');
+const btnClear = document.getElementById('btnClear');
+const hint = document.getElementById('hint');
+
 let ws;
-let currentView = 'serial';
-
-function append(t, cls) {
-  const s = document.createElement('span');
-  if (cls) s.className = cls;
-  s.textContent = t;
-  term.appendChild(s);
-  term.scrollTop = term.scrollHeight;
-}
-
-function makeChip(via, opts) {
-  const chip = document.createElement('span');
-  if (via === 'post') {
-    const code = opts.code | 0;
-    const ok = code >= 200 && code < 300;
-    chip.className = 'chip post' + (ok ? ' ok' : ' err');
-    chip.textContent = 'POST';
-    chip.title = 'POST ' + code;
-  } else {
-    const dir = opts.dir || 'out';
-    chip.className = 'chip ws ' + dir;
-    chip.textContent = dir === 'in' ? 'WS ←' : 'WS →';
-    chip.title = 'WebSocket ' + (dir === 'in' ? 'RX' : 'TX');
-  }
-  return chip;
-}
-
-function appendOut(text, via, httpCode) {
-  const chip = via === 'post'
-    ? makeChip('post', { code: httpCode })
-    : makeChip('ws', { dir: 'out' });
-  const body = document.createElement('span');
-  body.className = 'in';
-  body.textContent = text.endsWith('\n') ? text : text + '\n';
-  term.appendChild(chip);
-  term.appendChild(body);
-  term.scrollTop = term.scrollHeight;
-}
-
-function appendRx(text) {
-  const chip = makeChip('ws', { dir: 'in' });
-  const body = document.createElement('span');
-  body.className = 'rx';
-  body.textContent = text;
-  term.appendChild(chip);
-  term.appendChild(body);
-  term.scrollTop = term.scrollHeight;
-}
+let currentView = 'lamps';
+let pins = [];
+let state = [];
+const selected = new Set();
 
 function setWs(ok, text) {
   dot.className = 'dot' + (ok ? ' on' : '');
   wsstate.textContent = text;
 }
 
+function applyState(msg) {
+  if (!msg || !Array.isArray(msg.pins) || !Array.isArray(msg.state)) return;
+  pins = msg.pins.map(Number);
+  state = msg.state.map(v => !!Number(v));
+  renderLamps();
+}
+
+function renderLamps() {
+  lampsEl.innerHTML = '';
+  pins.forEach((pin, i) => {
+    const el = document.createElement('button');
+    el.type = 'button';
+    el.className = 'lamp' + (state[i] ? ' on' : '') + (selected.has(i) ? ' selected' : '');
+    el.dataset.index = String(i);
+    el.title = 'pin ' + pin;
+    el.innerHTML = '<span class="bulb" aria-hidden="true"></span><span class="label">' + i + '</span>';
+    el.setAttribute('aria-pressed', selected.has(i) ? 'true' : 'false');
+    el.onclick = () => {
+      if (selected.has(i)) selected.delete(i);
+      else selected.add(i);
+      updateHint();
+      renderLamps();
+    };
+    lampsEl.appendChild(el);
+  });
+  updateHint();
+}
+
+function updateHint() {
+  const n = selected.size;
+  hint.textContent = n
+    ? ('Selected: ' + [...selected].sort((a, b) => a - b).join(', '))
+    : 'Select lamps, then Set — or Clear all';
+  btnSet.disabled = n === 0;
+}
+
+async function postSet() {
+  const arr = [...selected].sort((a, b) => a - b);
+  if (!arr.length) return;
+  btnSet.disabled = true;
+  try {
+    const r = await fetch('/set', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(arr)
+    });
+    if (!r.ok) throw new Error(await r.text() || ('HTTP ' + r.status));
+    selected.clear();
+    updateHint();
+    renderLamps();
+  } catch (e) {
+    alert('Set failed: ' + e.message);
+    updateHint();
+  }
+}
+
+async function postClear() {
+  btnClear.disabled = true;
+  try {
+    const r = await fetch('/clear', { method: 'POST' });
+    if (!r.ok) throw new Error(await r.text() || ('HTTP ' + r.status));
+    selected.clear();
+    updateHint();
+    renderLamps();
+  } catch (e) {
+    alert('Clear failed: ' + e.message);
+  } finally {
+    btnClear.disabled = false;
+  }
+}
+
+btnSet.onclick = postSet;
+btnClear.onclick = postClear;
+
 function connectWs() {
   const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
   ws = new WebSocket(proto + '//' + location.hostname + ':81/');
-  ws.binaryType = 'arraybuffer';
-  ws.onopen = () => setWs(true, 'Serial online');
-  ws.onclose = () => { setWs(false, 'Serial offline — reconnecting…'); setTimeout(connectWs, 1500); };
+  ws.onopen = () => setWs(true, 'Lamps online');
+  ws.onclose = () => { setWs(false, 'Lamps offline — reconnecting…'); setTimeout(connectWs, 1500); };
   ws.onerror = () => ws.close();
   ws.onmessage = (ev) => {
-    if (typeof ev.data === 'string') appendRx(ev.data);
-    else appendRx(new TextDecoder().decode(ev.data));
+    try {
+      applyState(JSON.parse(typeof ev.data === 'string' ? ev.data : new TextDecoder().decode(ev.data)));
+    } catch (_) { /* ignore */ }
   };
 }
-
-function takeCmd() {
-  const t = cmd.value;
-  if (!t) return null;
-  cmd.value = '';
-  return t;
-}
-
-function sendWs() {
-  const t = takeCmd();
-  if (t === null) return;
-  if (!ws || ws.readyState !== 1) {
-    appendOut(t, 'ws');
-    append('(WebSocket offline)\n', 'err');
-    return;
-  }
-  appendOut(t, 'ws');
-  ws.send(t + '\n');
-}
-
-async function sendPost() {
-  const t = takeCmd();
-  if (t === null) return;
-  try {
-    const r = await fetch('/serial', {
-      method: 'POST',
-      headers: { 'Content-Type': 'text/plain' },
-      body: t + '\n'
-    });
-    appendOut(t, 'post', r.status);
-    if (!r.ok) {
-      const txt = await r.text();
-      append('(error: ' + (txt || r.statusText) + ')\n', 'err');
-    }
-  } catch (e) {
-    appendOut(t, 'post', 0);
-    append('(error: ' + e.message + ')\n', 'err');
-  }
-}
-
-document.getElementById('sendWs').onclick = sendWs;
-document.getElementById('sendPost').onclick = sendPost;
-cmd.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); sendWs(); } });
-document.getElementById('clr').onclick = () => { term.textContent = ''; };
 
 function closeMenus() {
   document.querySelectorAll('.nav-menu').forEach(m => m.classList.remove('open'));
@@ -202,7 +191,6 @@ async function upload(file) {
         if (xhr.status >= 200 && xhr.status < 300) resolve(xhr.responseText);
         else reject(new Error(xhr.responseText || ('HTTP ' + xhr.status)));
       };
-      // After nearly complete upload, a drop often means the board rebooted
       xhr.onerror = () => {
         if (reachedHighProgress) resolve('');
         else reject(new Error('network interrupted'));
@@ -218,7 +206,6 @@ async function upload(file) {
     status.className = 'ok';
     status.textContent = 'Waiting after reboot — the page will reload automatically';
 
-    // Give the board time to enter reboot
     await new Promise(r => setTimeout(r, 4000));
     progressBar.classList.add('indeterminate');
     busyTitle.textContent = 'Waiting for device…';
@@ -317,8 +304,9 @@ fetch('/api/info').then(r => r.json()).then(j => {
   if (j.version) {
     document.getElementById('ver').textContent = j.version;
   }
+  applyState(j);
 }).catch(() => {});
 
-setView('serial');
+setView('lamps');
 connectWs();
 )webasset";

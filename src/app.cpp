@@ -14,7 +14,7 @@ App::App()
       webSocket_(kWsPort),
       wifiStore_(prefs_),
       wifiService_(*this),
-      serialBridge_(*this),
+      lamps_(*this),
       otaHttp_(*this),
       httpServer_(*this) {}
 
@@ -36,8 +36,8 @@ void App::setup() {
   }
 
   httpServer_.begin();
-  serialBridge_.begin();
-  Serial.printf("[http] :%u  [ws] :%u\r\n", kHttpPort, kWsPort);
+  lamps_.begin();
+  Serial.printf("[http] :%u  [ws] :%u  lamps=%d\r\n", kHttpPort, kWsPort, kOutputPinsCount);
 }
 
 void App::loop() {
@@ -47,5 +47,5 @@ void App::loop() {
     ArduinoOTA.handle();
   }
   httpServer_.loop();
-  serialBridge_.loop();
+  lamps_.loop();
 }

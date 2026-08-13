@@ -19,23 +19,22 @@ static const char APP_HTML[] PROGMEM = R"webasset(
       · IP <span id="ip">—</span></div>
   </div>
   <div class="hdr-actions">
-    <button class="ghost" id="clr" type="button">Clear</button>
     <nav class="nav" aria-label="Sections">
       <button class="ghost nav-burger" type="button" aria-label="Menu">☰</button>
       <div class="nav-menu">
-        <button type="button" data-view="serial">Serial</button>
+        <button type="button" data-view="lamps">Lamps</button>
         <button type="button" data-view="ota">Firmware upload</button>
         <button type="button" data-view="nets">Saved networks</button>
       </div>
     </nav>
   </div>
 </header>
-<pre id="term"></pre>
+<main id="lamps" class="lamps" aria-label="Lamps"></main>
 <footer>
-  <div class="row">
-    <input id="cmd" placeholder="send to Serial…" autocomplete="off" spellcheck="false">
-    <button id="sendWs" type="button">Send WS</button>
-    <button class="ghost" id="sendPost" type="button">Send POST</button>
+  <div class="row controls">
+    <button id="btnSet" type="button">Set</button>
+    <button class="ghost" id="btnClear" type="button">Clear</button>
+    <span class="hint" id="hint">Select lamps, then Set — or Clear all</span>
   </div>
   <div class="foot-meta">
     <span class="ver" id="ver">…</span>
@@ -49,7 +48,7 @@ static const char APP_HTML[] PROGMEM = R"webasset(
     <nav class="nav" aria-label="Sections">
       <button class="ghost nav-burger" type="button" aria-label="Menu">☰</button>
       <div class="nav-menu">
-        <button type="button" data-view="serial">Serial</button>
+        <button type="button" data-view="lamps">Lamps</button>
         <button type="button" data-view="ota">Firmware upload</button>
         <button type="button" data-view="nets">Saved networks</button>
       </div>
@@ -82,7 +81,7 @@ static const char APP_HTML[] PROGMEM = R"webasset(
     <nav class="nav" aria-label="Sections">
       <button class="ghost nav-burger" type="button" aria-label="Menu">☰</button>
       <div class="nav-menu">
-        <button type="button" data-view="serial">Serial</button>
+        <button type="button" data-view="lamps">Lamps</button>
         <button type="button" data-view="ota">Firmware upload</button>
         <button type="button" data-view="nets">Saved networks</button>
       </div>

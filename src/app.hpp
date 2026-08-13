@@ -7,8 +7,8 @@
 
 #include "config.hpp"
 #include "http_server.hpp"
+#include "lamps.hpp"
 #include "ota_http.hpp"
-#include "serial_bridge.hpp"
 #include "wifi_service.hpp"
 #include "wifi_store.hpp"
 
@@ -25,7 +25,7 @@ class App {
   Preferences &prefs() { return prefs_; }
   WifiStore &wifiStore() { return wifiStore_; }
   WifiService &wifiService() { return wifiService_; }
-  SerialBridge &serialBridge() { return serialBridge_; }
+  Lamps &lamps() { return lamps_; }
   OtaHttp &otaHttp() { return otaHttp_; }
   HttpServer &httpServer() { return httpServer_; }
 
@@ -43,7 +43,7 @@ class App {
 
   WifiStore wifiStore_;
   WifiService wifiService_;
-  SerialBridge serialBridge_;
+  Lamps lamps_;
   OtaHttp otaHttp_;
   HttpServer httpServer_;
 };

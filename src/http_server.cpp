@@ -233,7 +233,10 @@ void HttpServer::handleInfo() {
   String json = String("{\"host\":\"") + kHostname + "\",\"id\":\"" DEVICE_ID_STR "\",\"ip\":\"" +
                 (app_.portalMode() ? WiFi.softAPIP().toString() : WiFi.localIP().toString()) +
                 "\",\"mode\":\"" + String(app_.portalMode() ? "portal" : "sta") +
-                "\",\"version\":\"" + String(kFwGit) + "\"}";
+                "\",\"version\":\"" + String(kFwGit) + "\",";
+  // Append pins/state from lamps (drops leading '{')
+  const String lamps = app_.lamps().stateJson();
+  json += lamps.substring(1);
   server.send(200, "application/json", json);
 }
 
@@ -296,7 +299,8 @@ void HttpServer::setupRoutes() {
   server.on("/api/networks", HTTP_DELETE, [this]() { handleNetworksDelete(); });
   server.on("/api/info", HTTP_GET, [this]() { handleInfo(); });
   server.on("/status", HTTP_GET, [this]() { handleStatus(); });
-  server.on("/serial", HTTP_POST, [this]() { app_.serialBridge().handleSerialPost(); });
+  server.on("/set", HTTP_POST, [this]() { app_.lamps().handleSet(); });
+  server.on("/clear", HTTP_POST, [this]() { app_.lamps().handleClear(); });
   server.on(
       "/update", HTTP_POST, [this]() { app_.otaHttp().handleUpdateDone(); },
       [this]() { app_.otaHttp().handleUpdate(); });
