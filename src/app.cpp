@@ -48,4 +48,5 @@ void App::loop() {
   }
   httpServer_.loop();
   serialBridge_.loop();
+  wifiService_.loop();
 }
