@@ -92,6 +92,7 @@ bool WifiStore::remove(const String &ssid) {
 
 bool WifiStore::tryConnectSta(const String &ssid, const String &pass, uint32_t timeoutMs) {
   WiFi.mode(WIFI_STA);
+  WiFi.setSleep(WIFI_PS_NONE);
   WiFi.setHostname(kHostname);
   WiFi.begin(ssid.c_str(), pass.c_str());
   uint32_t start = millis();
