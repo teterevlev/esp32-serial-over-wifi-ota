@@ -1,6 +1,7 @@
 #include "http_server.hpp"
 
 #include <WiFi.h>
+#include <esp_mac.h>
 
 #include "app.hpp"
 #include "config.hpp"
@@ -60,6 +61,25 @@ void HttpServer::sendAppJs() {
   WebServer &server = app_.server();
   server.sendHeader("Cache-Control", "no-cache");
   server.send_P(200, "application/javascript", APP_JS);
+}
+
+void HttpServer::appendJsonStr(String &json, const String &s) {
+  for (size_t i = 0; i < s.length(); i++) {
+    char c = s[i];
+    if (c == '"' || c == '\\') {
+      json += '\\';
+    }
+    json += c;
+  }
+}
+
+String HttpServer::btMacString() {
+  uint8_t mac[6];
+  esp_read_mac(mac, ESP_MAC_BT);
+  char buf[18];
+  snprintf(buf, sizeof(buf), "%02X:%02X:%02X:%02X:%02X:%02X", mac[0], mac[1], mac[2], mac[3],
+           mac[4], mac[5]);
+  return String(buf);
 }
 
 void HttpServer::handleRoot() {
@@ -238,6 +258,67 @@ void HttpServer::handleInfo() {
   server.send(200, "application/json", json);
 }
 
+void HttpServer::handleBtConfigGet() {
+  WebServer &server = app_.server();
+  BtStore &store = app_.btStore();
+  String json = "{\"name\":\"";
+  appendJsonStr(json, store.name());
+  json += "\",\"pin\":\"";
+  appendJsonStr(json, store.pin());
+  json += "\",\"connected\":";
+  json += app_.serialBridge().connected() ? "true" : "false";
+  json += ",\"mac\":\"";
+  appendJsonStr(json, btMacString());
+  json += "\"";
+  app_.serialBridge().appendStatusJson(json);
+  json += '}';
+  server.send(200, "application/json", json);
+}
+
+void HttpServer::handleBtConfigPost() {
+  WebServer &server = app_.server();
+  if (!server.hasArg("plain")) {
+    server.send(400, "application/json", "{\"ok\":false,\"error\":\"missing body\"}");
+    return;
+  }
+  String body = server.arg("plain");
+  String name = json_util::extractString(body, "name");
+  String pin = json_util::extractString(body, "pin");
+  if (name.isEmpty() || name.length() > 32) {
+    server.send(400, "application/json", "{\"ok\":false,\"error\":\"invalid name\"}");
+    return;
+  }
+  if (pin.isEmpty() || pin.length() > 16) {
+    server.send(400, "application/json", "{\"ok\":false,\"error\":\"invalid pin\"}");
+    return;
+  }
+  BtStore &store = app_.btStore();
+  store.setName(name);
+  store.setPin(pin);
+  store.persist();
+  app_.serialBridge().applyConfig();
+  server.send(200, "application/json", "{\"ok\":true}");
+}
+
+void HttpServer::handleBtUnpair() {
+  WebServer &server = app_.server();
+  app_.serialBridge().clearBondsAndRestart();
+  server.send(200, "application/json", "{\"ok\":true}");
+}
+
+void HttpServer::handleBtRestart() {
+  WebServer &server = app_.server();
+  app_.serialBridge().restartSpp();
+  server.send(200, "application/json", "{\"ok\":true}");
+}
+
+void HttpServer::handleReboot() {
+  WebServer &server = app_.server();
+  server.send(200, "text/plain", "OK");
+  delay(200);
+  ESP.restart();
+}
+
 void HttpServer::handleStatus() {
   WebServer &server = app_.server();
   String ip = app_.portalMode() ? WiFi.softAPIP().toString() : WiFi.localIP().toString();
@@ -296,6 +377,11 @@ void HttpServer::setupRoutes() {
   server.on("/api/networks", HTTP_GET, [this]() { handleNetworksGet(); });
   server.on("/api/networks", HTTP_DELETE, [this]() { handleNetworksDelete(); });
   server.on("/api/info", HTTP_GET, [this]() { handleInfo(); });
+  server.on("/api/bt", HTTP_GET, [this]() { handleBtConfigGet(); });
+  server.on("/api/bt", HTTP_POST, [this]() { handleBtConfigPost(); });
+  server.on("/api/bt/unpair", HTTP_POST, [this]() { handleBtUnpair(); });
+  server.on("/api/bt/restart", HTTP_POST, [this]() { handleBtRestart(); });
+  server.on("/api/reboot", HTTP_POST, [this]() { handleReboot(); });
   server.on("/status", HTTP_GET, [this]() { handleStatus(); });
   server.on("/serial", HTTP_POST, [this]() { app_.serialBridge().handleSerialPost(); });
   server.on(

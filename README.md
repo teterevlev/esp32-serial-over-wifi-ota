@@ -2,7 +2,7 @@
 
 [Русский](README-ru.md)
 
-ESP32 web Serial terminal with OTA and drag-and-drop firmware upload. The device joins Wi‑Fi on its own (or starts an access point for setup). It is reachable as `oleg-maket-<id>.local`. From the browser you can read/write Serial and flash updates — after the first wired flash, a cable is optional.
+ESP32 web Serial terminal over **Bluetooth Classic SPP** (HC‑06 style), with OTA and drag-and-drop firmware upload. The device joins Wi‑Fi on its own (or starts an access point for setup). It is reachable as `oleg-maket-<id>.local`. From the browser you can read/write the BT serial stream (`POST /serial`, WebSocket `:81`) and flash updates — after the first wired flash, a cable is optional.
 
 ![Web Serial terminal](doc/img/1_terminal.png)
 
@@ -111,35 +111,24 @@ Build and OTA in one step:
 2. Menu ☰ → Firmware upload.
 3. Drop a `.bin` from `build/` onto the screen (or choose a file).
 
-## 8. ESP32 Serial over Wi‑Fi
+## 8. Bluetooth Serial over Wi‑Fi
 
-Whatever you write to Serial on the computer appears in the device web terminal — and the other way around: text typed in the web terminal goes to Serial.
+The web terminal and HTTP API use the **same endpoints as before** (`POST /serial`, WebSocket `:81`), but data goes to **Bluetooth Classic SPP** (HC‑06 style), not the USB UART. Windows/macOS/Linux pair with the ESP32 as a normal Bluetooth serial device (COM ports). The browser talks to the ESP32 over Wi‑Fi; it does not open your PC’s COM port.
 
-### Over USB
-
-```bash
-./scripts/monitor.sh <port>
-```
-
-Example: `./scripts/monitor.sh /dev/cu.usbserial-0001`.
-
-Or from the project folder:
-
-```bash
-arduino-cli monitor --port /dev/cu.usbserial-0001 --config baudrate=115200
-```
+**Defaults:** name `HC-06`, PIN `1234` (stored in NVS). Requires a classic **ESP32** board (not ESP32-S2/C3).
 
 ### In the web UI
 
 1. Open `http://oleg-maket-<id>.local/`.
-2. Type in the field at the bottom.
-3. **Send WS** (Enter) — send over WebSocket (bidirectional: device Serial output also appears in the chat, tagged implicitly as RX).
-4. **Send POST** — one-shot write via HTTP; the chat shows `[POST 200]` (or another status code). No Serial read-back on this path.
-5. Outgoing lines are tagged `[WS]` or `[POST <code>]`.
+2. Header shows **BT: connected** / **BT: offline** (SPP client, not Wi‑Fi).
+3. Settings bar: **Name**, **PIN**, **Save** (stored in NVS; SPP restarts).
+4. Type in the field at the bottom.
+5. **Send WS** (Enter) — bidirectional stream over WebSocket `:81` (browser ↔ ESP32 ↔ SPP client).
+6. **Send POST** — one-shot write via `POST /serial`; returns `503` if no SPP client is connected.
 
 ### HTTP API
 
-Write to Serial (body is written as-is; response is `OK`, no read from the port):
+Write to Bluetooth SPP (body is written as-is; response is `OK`):
 
 ```bash
 curl -X POST --data 'hello' http://oleg-maket-<id>.local/serial
@@ -147,10 +136,26 @@ curl -X POST --data 'hello' http://oleg-maket-<id>.local/serial
 
 Also accepts form fields `data` or `text`.
 
+Bluetooth settings (name, PIN; restarts SPP after save):
+
+```bash
+curl http://oleg-maket-<id>.local/api/bt
+curl -X POST -H 'Content-Type: application/json' \
+  -d '{"name":"HC-06","pin":"1234"}' http://oleg-maket-<id>.local/api/bt
+```
+
 Device status (JSON: host, ip, mode, wifi, rssi, uptime, heap, ws clients, …):
 
 ```bash
 curl http://oleg-maket-<id>.local/status
+```
+
+### USB cable
+
+USB is used to **flash firmware** (`upload-serial.sh`, Arduino IDE Upload) and for **debug logs** (`monitor.sh` / `Serial.printf`). It is not the data path for the web terminal.
+
+```bash
+./scripts/monitor.sh /dev/cu.usbserial-0001
 ```
 
 ## 9. Flashing from Arduino IDE

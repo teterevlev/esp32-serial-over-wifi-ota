@@ -10,6 +10,22 @@ BOARD_OPTIONS="PartitionScheme=min_spiffs"
 
 PORT="${1:?usage: $0 <serial_port>  (e.g. /dev/cu.usbserial-0001)}"
 
+# Accept short names: usbserial-0001 / cu.usbserial-0001 / tty.usbserial-0001
+if [[ "${PORT}" != /* ]]; then
+  PORT="/dev/${PORT}"
+fi
+# macOS: prefer cu.* (callout) over tty.* — tty blocks until DCD and breaks esptool
+if [[ "${PORT}" == /dev/tty.* ]]; then
+  PORT="/dev/cu.${PORT#/dev/tty.}"
+fi
+
+if [[ ! -e "${PORT}" ]]; then
+  echo "Port not found: ${PORT}"
+  echo "Available:"
+  ls -1 /dev/cu.* 2>/dev/null || true
+  exit 1
+fi
+
 if [[ ! -f "${BIN_PATH}" ]]; then
   echo "No firmware at ${BIN_PATH} — run ./scripts/build.sh <id> first"
   exit 1

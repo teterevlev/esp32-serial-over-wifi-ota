@@ -1,7 +1,7 @@
 :root { --bg:#0b0e12; --panel:#141a22; --fg:#d7dde8; --muted:#7f8da3; --acc:#4da3ff; --line:#243041; --ok:#3dd68c; --err:#f07178; }
 * { box-sizing:border-box; }
 body { margin:0; font:14px/1.4 ui-sans-serif,system-ui,sans-serif; background:var(--bg); color:var(--fg);
-  height:100vh; display:grid; grid-template-rows:auto 1fr auto; }
+  height:100vh; display:grid; grid-template-rows:auto auto auto 1fr auto; }
 header { display:flex; align-items:center; justify-content:space-between; gap:12px;
   padding:12px 16px; border-bottom:1px solid var(--line); background:var(--panel); position:relative; z-index:5; }
 header h1 { margin:0; font-size:15px; font-weight:600; letter-spacing:.02em; }
@@ -36,6 +36,31 @@ button.ghost { background:transparent; border:1px solid var(--line); color:var(-
 button.danger { background:transparent; border:1px solid var(--err); color:var(--err); padding:8px 12px; font-size:13px; }
 .dot { display:inline-block; width:8px; height:8px; border-radius:50%; background:#555; margin-right:6px; }
 .dot.on { background:var(--ok); }
+.bt-widget { display:inline-flex; align-items:center; }
+.bt-widget .dot { margin-right:4px; }
+
+.settings {
+  display:flex; flex-wrap:wrap; align-items:center; gap:10px 14px;
+  padding:10px 16px; border-bottom:1px solid var(--line); background:var(--panel);
+}
+.settings label { display:flex; align-items:center; gap:8px; font-size:13px; color:var(--muted); }
+.settings input {
+  width:8em; padding:8px 10px; border-radius:8px; border:1px solid var(--line);
+  background:#0e131a; color:var(--fg); font:13px ui-monospace,Menlo,Consolas,monospace;
+}
+.settings input:focus { outline:none; border-color:var(--acc); }
+.save-status { font-size:12px; color:var(--muted); min-width:5em; }
+.save-status.ok { color:var(--ok); }
+.save-status.err { color:var(--err); }
+.bt-mac { font-size:12px; color:var(--muted); margin-left:auto; }
+.bt-mac.muted { color:var(--muted); }
+.bt-debug {
+  margin:0; padding:6px 16px 10px; border-bottom:1px solid var(--line);
+  background:#0e131a; color:var(--muted); font:12px/1.45 ui-monospace,Menlo,Consolas,monospace;
+  word-break:break-word;
+}
+.bt-debug .on { color:var(--ok); }
+.bt-debug .off { color:var(--err); }
 
 .nav { position:relative; }
 .nav-burger { display:none; }
@@ -98,4 +123,7 @@ button.danger { background:transparent; border:1px solid var(--err); color:var(-
   }
   .nav-menu.open { display:flex; }
   .nav-menu button { display:block; width:100%; text-align:left; }
+  .settings label { width:100%; }
+  .settings input { flex:1; }
+  .bt-mac { margin-left:0; width:100%; }
 }

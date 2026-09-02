@@ -25,6 +25,7 @@ void App::setup() {
 
   prefs_.begin("wifi", false);
   wifiStore_.load();
+  btStore_.load();
 
   const bool connected = wifiStore_.trySavedNets();
   if (connected) {
@@ -41,6 +42,12 @@ void App::setup() {
 }
 
 void App::loop() {
+  // During HTTP OTA, only pump the web server — Bluedroid + WS starve Wi‑Fi TCP.
+  if (otaBusy_) {
+    httpServer_.loop();
+    return;
+  }
+
   if (portalMode_) {
     dns_.processNextRequest();
   } else {

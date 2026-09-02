@@ -34,6 +34,9 @@ EOF
 
 mkdir -p "${BUILD_DIR}"
 "${ROOT_DIR}/scripts/embed-web.sh"
+# Force recompile of handlers that #include web/generated/*.h (arduino-cli
+# often misses header-only changes and keeps serving a stale APP_HTML).
+touch "${ROOT_DIR}/src/http_server.cpp"
 arduino-cli lib install WebSockets >/dev/null
 
 echo "==> Building ${HOSTNAME}  fw=${FW_GIT}"
@@ -44,6 +47,7 @@ arduino-cli compile \
   --build-property "compiler.c.extra_flags=${CPP_FLAGS}" \
   --output-dir "${BUILD_DIR}" \
   --warnings default \
+  --clean \
   "${SKETCH_DIR}"
 
 cp -f "${BUILD_DIR}/${CLI_BIN_NAME}" "${BUILD_DIR}/${BIN_NAME}"

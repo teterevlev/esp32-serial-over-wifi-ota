@@ -15,6 +15,9 @@ class HttpServer {
   void setupRoutes();
 
   static bool isCaptiveProbe(const String &uri);
+  static void appendJsonStr(String &json, const String &s);
+  static String btMacString();
+
   void sendPortal();
   void sendApp();
   void sendPortalCss();
@@ -29,6 +32,11 @@ class HttpServer {
   void handleNetworksDelete();
   void handleInfo();
   void handleStatus();
+  void handleBtConfigGet();
+  void handleBtConfigPost();
+  void handleBtUnpair();
+  void handleBtRestart();
+  void handleReboot();
   void handleNotFound();
 
   App &app_;

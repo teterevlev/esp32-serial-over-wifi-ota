@@ -11,6 +11,7 @@
   <div>
     <h1 id="title">oleg-maket</h1>
     <div class="meta"><span class="dot" id="dot"></span><span id="wsstate">WebSocket…</span>
+      · <span class="bt-widget"><span class="dot" id="btDot"></span><span id="btLink">BT: …</span></span>
       · IP <span id="ip">—</span></div>
   </div>
   <div class="hdr-actions">
@@ -25,10 +26,21 @@
     </nav>
   </div>
 </header>
+<section class="settings" aria-label="Bluetooth settings">
+  <label>Name <input id="btName" maxlength="32" autocomplete="off" spellcheck="false"></label>
+  <label>PIN <input id="btPin" maxlength="16" autocomplete="off" spellcheck="false"></label>
+  <button id="saveBt" type="button">Save</button>
+  <button class="ghost" id="unpairBt" type="button" title="Clear bonded devices on ESP32 (after Forget on the computer)">Clear bonds</button>
+  <button class="ghost" id="restartBt" type="button" title="Restart SPP advertise; keep bonds (probe after Windows reboot)">Restart SPP</button>
+  <button class="ghost" id="reboot" type="button">Reboot</button>
+  <span class="save-status" id="saveStatus"></span>
+  <span class="bt-mac muted">MAC <span id="btMac">—</span></span>
+</section>
+<p class="bt-debug" id="btDebug" title="SPP open = COM/RFCOMM session on the ESP. OS “Connected” is a different layer.">BT debug: …</p>
 <pre id="term"></pre>
 <footer>
   <div class="row">
-    <input id="cmd" placeholder="send to Serial…" autocomplete="off" spellcheck="false">
+    <input id="cmd" placeholder="send to Bluetooth SPP…" autocomplete="off" spellcheck="false">
     <button id="sendWs" type="button">Send WS</button>
     <button class="ghost" id="sendPost" type="button">Send POST</button>
   </div>

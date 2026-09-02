@@ -314,5 +314,135 @@ fetch('/api/info').then(r => r.json()).then(j => {
   }
 }).catch(() => {});
 
+function ago(ms, now) {
+  if (!ms) return 'never';
+  const s = Math.max(0, Math.round((now - ms) / 1000));
+  if (s < 60) return s + 's ago';
+  if (s < 3600) return Math.round(s / 60) + 'm ago';
+  return Math.round(s / 3600) + 'h ago';
+}
+
+function updateBtWidget(connected) {
+  const btDot = document.getElementById('btDot');
+  const btLink = document.getElementById('btLink');
+  if (!btDot || !btLink) return;
+  btDot.className = 'dot' + (connected ? ' on' : '');
+  btLink.textContent = connected ? 'BT: SPP open' : 'BT: SPP closed';
+}
+
+function updateBtDebug(j) {
+  const el = document.getElementById('btDebug');
+  if (!el) return;
+  const now = j.uptime_ms || 0;
+  const spp = !!(j.spp != null ? j.spp : j.connected);
+  const bonds = j.bonds != null ? j.bonds : '?';
+  const macs = Array.isArray(j.bond_macs) && j.bond_macs.length
+    ? j.bond_macs.join(' ')
+    : '—';
+  el.innerHTML =
+    'SPP <span class="' + (spp ? 'on' : 'off') + '">' + (spp ? 'open' : 'closed') + '</span>' +
+    ' · bonds ' + bonds + ' [' + macs + ']' +
+    ' · up ' + (j.spp_up || 0) + '/down ' + (j.spp_down || 0) +
+    ' · restarts ' + (j.spp_restarts || 0) +
+    ' · last ' + (j.last_event || '—') +
+    ' · spp↑ ' + ago(j.last_spp_up_ms, now) +
+    ' · spp↓ ' + ago(j.last_spp_down_ms, now) +
+    ' · tip: OS “Connected” ≠ SPP; open COM → SPP open here';
+}
+
+async function loadBtConfig() {
+  try {
+    const r = await fetch('/api/bt', { cache: 'no-store' });
+    const j = await r.json();
+    const nameEl = document.getElementById('btName');
+    const pinEl = document.getElementById('btPin');
+    if (nameEl && document.activeElement !== nameEl) nameEl.value = j.name || '';
+    if (pinEl && document.activeElement !== pinEl) pinEl.value = j.pin || '';
+    const macEl = document.getElementById('btMac');
+    if (macEl) macEl.textContent = j.mac || '—';
+    updateBtWidget(!!(j.spp != null ? j.spp : j.connected));
+    updateBtDebug(j);
+  } catch (_) { /* ignore */ }
+}
+
+async function saveBtConfig() {
+  const saveStatus = document.getElementById('saveStatus');
+  saveStatus.className = 'save-status';
+  saveStatus.textContent = 'Saving…';
+  try {
+    const r = await fetch('/api/bt', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name: document.getElementById('btName').value.trim(),
+        pin: document.getElementById('btPin').value.trim()
+      })
+    });
+    const j = await r.json();
+    if (!r.ok || !j.ok) throw new Error(j.error || ('HTTP ' + r.status));
+    saveStatus.className = 'save-status ok';
+    saveStatus.textContent = 'Saved';
+    await loadBtConfig();
+  } catch (e) {
+    saveStatus.className = 'save-status err';
+    saveStatus.textContent = e.message;
+  }
+}
+
+document.getElementById('saveBt').onclick = saveBtConfig;
+
+async function unpairBt() {
+  if (!confirm('Clear Bluetooth bonds stored on the ESP32 and restart SPP?\nUse after “Forget this device” on the computer if re-pairing fails.')) return;
+  const saveStatus = document.getElementById('saveStatus');
+  saveStatus.className = 'save-status';
+  saveStatus.textContent = 'Clearing…';
+  try {
+    const r = await fetch('/api/bt/unpair', { method: 'POST' });
+    const j = await r.json();
+    if (!r.ok || !j.ok) throw new Error(j.error || ('HTTP ' + r.status));
+    saveStatus.className = 'save-status ok';
+    saveStatus.textContent = 'Bonds cleared — pair from the computer again';
+    await loadBtConfig();
+  } catch (e) {
+    saveStatus.className = 'save-status err';
+    saveStatus.textContent = e.message;
+  }
+}
+
+document.getElementById('unpairBt').onclick = unpairBt;
+
+async function restartBt() {
+  const saveStatus = document.getElementById('saveStatus');
+  saveStatus.className = 'save-status';
+  saveStatus.textContent = 'Restarting SPP…';
+  try {
+    const r = await fetch('/api/bt/restart', { method: 'POST' });
+    const j = await r.json();
+    if (!r.ok || !j.ok) throw new Error(j.error || ('HTTP ' + r.status));
+    saveStatus.className = 'save-status ok';
+    saveStatus.textContent = 'SPP restarted (bonds kept)';
+    await loadBtConfig();
+  } catch (e) {
+    saveStatus.className = 'save-status err';
+    saveStatus.textContent = e.message;
+  }
+}
+
+document.getElementById('restartBt').onclick = restartBt;
+
+async function rebootDevice() {
+  if (!confirm('Reboot the device?')) return;
+  const saveStatus = document.getElementById('saveStatus');
+  saveStatus.className = 'save-status';
+  saveStatus.textContent = 'Rebooting…';
+  try {
+    await fetch('/api/reboot', { method: 'POST' });
+  } catch (_) { /* connection drops on reboot */ }
+}
+
+document.getElementById('reboot').onclick = rebootDevice;
+loadBtConfig();
+setInterval(loadBtConfig, 1000);
+
 setView('serial');
 connectWs();

@@ -2,7 +2,7 @@
 
 [English](README.md)
 
-ESP32 веб-терминал последовательного порта с OTA загрузкой и drag-and-drop прошивки. Устройство само подключается к Wi‑Fi (или поднимает точку доступа для настройки). Доступно в сети как `oleg-maket-<id>.local`. Через браузер можно смотреть и писать в Serial и заливать обновления OTA — по проводам после первой прошивки уже не обязательно.
+ESP32 веб-терминал поверх **Bluetooth Classic SPP** (как HC‑06), с OTA и drag-and-drop прошивки. Устройство само подключается к Wi‑Fi (или поднимает точку доступа для настройки). Доступно в сети как `oleg-maket-<id>.local`. Через браузер можно читать/писать BT-поток (`POST /serial`, WebSocket `:81`) и заливать обновления OTA — по проводам после первой прошивки уже не обязательно.
 
 ![Веб-терминал Serial](doc/img/1_terminal.png)
 
@@ -111,35 +111,24 @@ arduino-cli lib install WebSockets   # понадобится в этом про
 2. Меню ☰ → Firmware upload.
 3. Перетащите `.bin` из `build/` на экран (или выберите файл).
 
-## 8. ESP32 Serial over Wifi
+## 8. Bluetooth Serial over Wi‑Fi
 
-Все, что вы пишете в Serial на компьютере, будет выводиться в терминал в веб-интерфейсе устройства. И наоборот: введенное в терминал в веб-интерфейсе будет выводиться в Serial.
+Веб-терминал и HTTP API используют **те же эндпоинты**, что и раньше (`POST /serial`, WebSocket `:81`), но данные идут в **Bluetooth Classic SPP** (как HC‑06), а не в USB UART. Windows/macOS/Linux сопрягаются с ESP32 как с обычным Bluetooth serial (COM-порты). Браузер ходит на ESP32 по Wi‑Fi и не открывает COM на ПК.
 
-### По проводу
-
-```bash
-./scripts/monitor.sh <порт>
-```
-
-Пример: `./scripts/monitor.sh /dev/cu.usbserial-0001`.
-
-Или из папки проекта:
-
-```bash
-arduino-cli monitor --port /dev/cu.usbserial-0001 --config baudrate=115200
-```
+**По умолчанию:** имя `HC-06`, PIN `1234` (в NVS). Нужна классическая плата **ESP32** (не ESP32-S2/C3).
 
 ### В веб-интерфейсе
 
 1. Откройте `http://oleg-maket-<id>.local/`.
-2. Введите текст в поле внизу.
-3. **Send WS** (Enter) — отправка по WebSocket (двусторонне: вывод устройства тоже виден в чате).
-4. **Send POST** — разовая запись по HTTP; в чате будет метка `[POST 200]` (или другой код). Ответа из Serial на этом пути нет.
-5. Исходящие строки помечаются `[WS]` или `[POST <code>]`.
+2. В header — **BT: connected** / **BT: offline** (SPP-клиент, не Wi‑Fi).
+3. Полоса настроек: **Name**, **PIN**, **Save** (в NVS; SPP перезапускается).
+4. Введите текст в поле внизу.
+5. **Send WS** (Enter) — двусторонний поток по WebSocket `:81` (браузер ↔ ESP32 ↔ SPP-клиент).
+6. **Send POST** — разовая запись через `POST /serial`; вернёт `503`, если SPP-клиент не подключён.
 
 ### HTTP API
 
-Запись в Serial (тело уходит как есть; ответ `OK`, порт не читается):
+Запись в Bluetooth SPP (тело как есть; ответ `OK`):
 
 ```bash
 curl -X POST --data 'hello' http://oleg-maket-<id>.local/serial
@@ -147,10 +136,26 @@ curl -X POST --data 'hello' http://oleg-maket-<id>.local/serial
 
 Также принимаются form-поля `data` или `text`.
 
+Настройки Bluetooth (имя, PIN; после сохранения SPP перезапускается):
+
+```bash
+curl http://oleg-maket-<id>.local/api/bt
+curl -X POST -H 'Content-Type: application/json' \
+  -d '{"name":"HC-06","pin":"1234"}' http://oleg-maket-<id>.local/api/bt
+```
+
 Статус устройства (JSON: host, ip, mode, wifi, rssi, uptime, heap, ws clients, …):
 
 ```bash
 curl http://oleg-maket-<id>.local/status
+```
+
+### USB-провод
+
+USB нужен для **прошивки** (`upload-serial.sh`, Upload в Arduino IDE) и **debug-логов** (`monitor.sh` / `Serial.printf`). Это не data path для веб-терминала.
+
+```bash
+./scripts/monitor.sh /dev/cu.usbserial-0001
 ```
 
 ## 9. Прошивка из Arduino IDE
