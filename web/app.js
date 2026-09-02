@@ -95,12 +95,16 @@ btnClear.onclick = postClear;
 function connectWs() {
   const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
   ws = new WebSocket(proto + '//' + location.hostname + ':81/');
+  ws.binaryType = 'arraybuffer';
   ws.onopen = () => setWs(true, 'Lamps online');
   ws.onclose = () => { setWs(false, 'Lamps offline — reconnecting…'); setTimeout(connectWs, 1500); };
   ws.onerror = () => ws.close();
   ws.onmessage = (ev) => {
     try {
-      applyState(JSON.parse(typeof ev.data === 'string' ? ev.data : new TextDecoder().decode(ev.data)));
+      const text = typeof ev.data === 'string'
+        ? ev.data
+        : new TextDecoder('utf-8').decode(ev.data);
+      applyState(JSON.parse(text));
     } catch (_) { /* ignore */ }
   };
 }
