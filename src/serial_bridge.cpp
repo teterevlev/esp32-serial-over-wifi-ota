@@ -163,19 +163,20 @@ void SerialBridge::loop() {
     }
   }
 
-  // Drain RX without blocking (timeout=0)
+  // Drain RX without blocking (timeout=0).
+  // Binary WS frames: Termite/CP1251 (etc.) is not UTF-8; broadcastTXT kills the browser socket.
   while (serialBt_.available() > 0) {
-    char buf[128];
+    uint8_t buf[128];
     int n = 0;
     while (n < (int)sizeof(buf) && serialBt_.available() > 0) {
       int c = serialBt_.read();
       if (c < 0) {
         break;
       }
-      buf[n++] = static_cast<char>(c);
+      buf[n++] = static_cast<uint8_t>(c);
     }
     if (n > 0) {
-      app_.webSocket().broadcastTXT(buf, static_cast<size_t>(n));
+      app_.webSocket().broadcastBIN(buf, static_cast<size_t>(n));
     }
   }
 }

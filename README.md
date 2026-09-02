@@ -126,6 +126,12 @@ The web terminal and HTTP API use the **same endpoints as before** (`POST /seria
 5. **Send WS** (Enter) — bidirectional stream over WebSocket `:81` (browser ↔ ESP32 ↔ SPP client).
 6. **Send POST** — one-shot write via `POST /serial`; returns `503` if no SPP client is connected.
 
+### Character encoding (known limitation)
+
+The browser side is **UTF‑8**. Bytes from the SPP client are forwarded to the page as **WebSocket binary** (so non‑UTF‑8 input no longer kills the socket with a UTF‑8 decode error).
+
+There is **no** on-device CP1251↔UTF‑8 conversion. A Windows terminal (e.g. Termite) that still uses a legacy code page will show mojibake either way; Cyrillic can also stress Classic BT + Wi‑Fi enough that the device briefly stops answering HTTP. For reliable bridging, stick to **ASCII**, or set the PC terminal to **UTF‑8** if it supports that. Full charset bridging is out of scope for now.
+
 ### HTTP API
 
 Write to Bluetooth SPP (body is written as-is; response is `OK`):
