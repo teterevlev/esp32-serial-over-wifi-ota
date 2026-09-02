@@ -10,12 +10,13 @@ void SerialBridge::begin() {
 void SerialBridge::loop() {
   app_.webSocket().loop();
 
-  // Serial → browser
+  // Serial → browser as binary WS frames: legacy code pages / binary are not
+  // UTF-8; broadcastTXT makes the browser close the socket.
   while (Serial.available()) {
-    char buf[128];
+    uint8_t buf[128];
     size_t n = Serial.readBytes(buf, sizeof(buf));
     if (n) {
-      app_.webSocket().broadcastTXT(buf, n);
+      app_.webSocket().broadcastBIN(buf, n);
     }
   }
 }

@@ -64,6 +64,15 @@ function setWs(ok, text) {
   wsstate.textContent = text;
 }
 
+function bytesToTerminalText(buf) {
+  // Prefer UTF-8; fall back to latin1 so CP1251/binary never drops the socket.
+  try {
+    return new TextDecoder('utf-8', { fatal: true }).decode(buf);
+  } catch (_) {
+    return new TextDecoder('latin1').decode(buf);
+  }
+}
+
 function connectWs() {
   const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
   ws = new WebSocket(proto + '//' + location.hostname + ':81/');
@@ -73,7 +82,7 @@ function connectWs() {
   ws.onerror = () => ws.close();
   ws.onmessage = (ev) => {
     if (typeof ev.data === 'string') appendRx(ev.data);
-    else appendRx(new TextDecoder().decode(ev.data));
+    else appendRx(bytesToTerminalText(ev.data));
   };
 }
 

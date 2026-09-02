@@ -137,6 +137,12 @@ arduino-cli monitor --port /dev/cu.usbserial-0001 --config baudrate=115200
 4. **Send POST** — one-shot write via HTTP; the chat shows `[POST 200]` (or another status code). No Serial read-back on this path.
 5. Outgoing lines are tagged `[WS]` or `[POST <code>]`.
 
+### Character encoding (known limitation)
+
+The browser side is **UTF‑8**. Bytes from the USB serial port are forwarded to the page as **WebSocket binary** (so non‑UTF‑8 input no longer kills the socket with a UTF‑8 decode error).
+
+There is **no** on-device CP1251↔UTF‑8 conversion. A Windows terminal (e.g. Termite) that still uses a legacy code page will show mojibake either way. For reliable bridging, stick to **ASCII**, or set the PC terminal to **UTF‑8** if it supports that. Full charset bridging is out of scope for now.
+
 ### HTTP API
 
 Write to Serial (body is written as-is; response is `OK`, no read from the port):
