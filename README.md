@@ -4,6 +4,18 @@
 
 ESP32 web Serial terminal with OTA and drag-and-drop firmware upload. The device joins Wi‑Fi on its own (or starts an access point for setup). It is reachable as `oleg-maket-<id>.local`. From the browser you can read/write Serial and flash updates — after the first wired flash, a cable is optional.
 
+### Branches
+
+| Branch | Data path |
+|--------|-----------|
+| **`main`** (this README) | USB UART ↔ web (`POST /serial`, WebSocket `:81`) |
+| **[`hc06`](https://github.com/teterevlev/esp32-serial-over-wifi-ota/tree/hc06)** | Bluetooth Classic SPP (HC‑06 style) ↔ web — same HTTP/WS endpoints; USB is for flash and debug logs only |
+
+```bash
+git checkout hc06   # Bluetooth SPP bridge
+git checkout main   # USB serial bridge
+```
+
 ![Web Serial terminal](doc/img/1_terminal.png)
 
 ## 1. Install Arduino CLI

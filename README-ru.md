@@ -4,6 +4,18 @@
 
 ESP32 веб-терминал последовательного порта с OTA загрузкой и drag-and-drop прошивки. Устройство само подключается к Wi‑Fi (или поднимает точку доступа для настройки). Доступно в сети как `oleg-maket-<id>.local`. Через браузер можно смотреть и писать в Serial и заливать обновления OTA — по проводам после первой прошивки уже не обязательно.
 
+### Ветки
+
+| Ветка | Куда ходит терминал |
+|-------|---------------------|
+| **`main`** (этот README) | USB UART ↔ веб (`POST /serial`, WebSocket `:81`) |
+| **[`hc06`](https://github.com/teterevlev/esp32-serial-over-wifi-ota/tree/hc06)** | Bluetooth Classic SPP (как HC‑06) ↔ веб — те же HTTP/WS эндпоинты; USB только для прошивки и debug-логов |
+
+```bash
+git checkout hc06   # мост через Bluetooth SPP
+git checkout main   # мост через USB serial
+```
+
 ![Веб-терминал Serial](doc/img/1_terminal.png)
 
 ## 1. Установка Arduino CLI
