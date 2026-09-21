@@ -15,10 +15,15 @@
 
 void HttpServer::begin() {
   setupRoutes();
+  // Default delay(1) when idle adds latency before accept() of the next /set.
+  app_.server().enableDelay(false);
   app_.server().begin();
 }
 
-void HttpServer::loop() { app_.server().handleClient(); }
+void HttpServer::loop() {
+  app_.server().handleClient();
+  app_.server().handleClient();
+}
 
 bool HttpServer::isCaptiveProbe(const String &uri) {
   return uri == "/generate_204" || uri == "/gen_204" || uri == "/hotspot-detect.html" ||
@@ -235,7 +240,7 @@ void HttpServer::handleInfo() {
                 (app_.portalMode() ? WiFi.softAPIP().toString() : WiFi.localIP().toString()) +
                 "\",\"mode\":\"" + String(app_.portalMode() ? "portal" : "sta") +
                 "\",\"version\":\"" + String(kFwGit) + "\",";
-  // Append pins/state from lamps (drops leading '{')
+  // Append leds snapshot from lamps (drops leading '{')
   const String lamps = app_.lamps().stateJson();
   json += lamps.substring(1);
   server.send(200, "application/json", json);

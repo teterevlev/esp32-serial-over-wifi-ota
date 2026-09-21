@@ -37,7 +37,7 @@ void App::setup() {
 
   httpServer_.begin();
   lamps_.begin();
-  Serial.printf("[http] :%u  [ws] :%u  lamps=%d\r\n", kHttpPort, kWsPort, kOutputPinsCount);
+  Serial.printf("[http] :%u  [ws] :%u  lamps=%d\r\n", kHttpPort, kWsPort, kLedCount);
 }
 
 void App::loop() {
@@ -48,5 +48,6 @@ void App::loop() {
   }
   httpServer_.loop();
   lamps_.loop();
+  httpServer_.loop();
   wifiService_.loop();
 }

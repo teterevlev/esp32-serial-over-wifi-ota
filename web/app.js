@@ -1,63 +1,115 @@
+const LED_COUNT = 100;
 const status = document.getElementById('status');
 const drop = document.getElementById('drop');
 const dot = document.getElementById('dot');
 const wsstate = document.getElementById('wsstate');
 const lampsEl = document.getElementById('lamps');
-const btnSet = document.getElementById('btnSet');
+const cmdForm = document.getElementById('cmdForm');
+const cmdInput = document.getElementById('cmdInput');
+const cmdStatus = document.getElementById('cmdStatus');
 const btnClear = document.getElementById('btnClear');
-const hint = document.getElementById('hint');
 
 let ws;
 let currentView = 'lamps';
-let pins = [];
-let state = [];
-const selected = new Set();
+const on = new Array(LED_COUNT).fill(false);
+const colors = new Array(LED_COUNT).fill(0);
 
 function setWs(ok, text) {
   dot.className = 'dot' + (ok ? ' on' : '');
   wsstate.textContent = text;
 }
 
-function applyState(msg) {
-  if (!msg || !Array.isArray(msg.pins) || !Array.isArray(msg.state)) return;
-  pins = msg.pins.map(Number);
-  state = msg.state.map(v => !!Number(v));
-  renderLamps();
+function colorCss(n) {
+  const c = n >>> 0;
+  const r = (c >> 16) & 255;
+  const g = (c >> 8) & 255;
+  const b = c & 255;
+  return 'rgb(' + r + ',' + g + ',' + b + ')';
 }
 
 function renderLamps() {
-  lampsEl.innerHTML = '';
-  pins.forEach((pin, i) => {
-    const el = document.createElement('button');
-    el.type = 'button';
-    el.className = 'lamp' + (state[i] ? ' on' : '') + (selected.has(i) ? ' selected' : '');
-    el.dataset.index = String(i);
-    el.title = 'pin ' + pin;
-    el.innerHTML = '<span class="bulb" aria-hidden="true"></span><span class="label">' + i + '</span>';
-    el.setAttribute('aria-pressed', selected.has(i) ? 'true' : 'false');
-    el.onclick = () => {
-      if (selected.has(i)) selected.delete(i);
-      else selected.add(i);
-      updateHint();
-      renderLamps();
-    };
-    lampsEl.appendChild(el);
+  if (!lampsEl.children.length) {
+    for (let i = 0; i < LED_COUNT; i++) {
+      const el = document.createElement('div');
+      el.className = 'lamp';
+      el.innerHTML = '<span class="bulb" aria-hidden="true"></span><span class="label">' + i + '</span>';
+      lampsEl.appendChild(el);
+    }
+  }
+  [...lampsEl.children].forEach((el, i) => {
+    el.classList.toggle('on', on[i]);
+    const bulb = el.querySelector('.bulb');
+    if (on[i]) {
+      const css = colorCss(colors[i]);
+      bulb.style.background = css;
+      bulb.style.boxShadow = '0 0 10px 2px ' + css;
+    } else {
+      bulb.style.background = '';
+      bulb.style.boxShadow = '';
+    }
   });
-  updateHint();
 }
 
-function updateHint() {
-  const n = selected.size;
-  hint.textContent = n
-    ? ('Selected: ' + [...selected].sort((a, b) => a - b).join(', '))
-    : 'Select lamps, then Set — or Clear all';
-  btnSet.disabled = n === 0;
+function parseColor(v) {
+  if (typeof v === 'number' && Number.isFinite(v) && v >= 0) return v >>> 0;
+  if (typeof v === 'string') {
+    const m = /^#([0-9a-fA-F]{6})$/.exec(v);
+    if (!m) return null;
+    return parseInt(m[1], 16);
+  }
+  return null;
 }
 
-async function postSet() {
-  const arr = [...selected].sort((a, b) => a - b);
-  if (!arr.length) return;
-  btnSet.disabled = true;
+function applyCommand(arr) {
+  if (!Array.isArray(arr)) return false;
+  for (const g of arr) {
+    if (!g || typeof g !== 'object' || Array.isArray(g) || !Array.isArray(g.leds)) return false;
+    const hasColor = Object.prototype.hasOwnProperty.call(g, 'color');
+    let color = 0;
+    if (hasColor) {
+      const parsed = parseColor(g.color);
+      if (parsed === null) return false;
+      color = parsed;
+    }
+    for (const raw of g.leds) {
+      const i = Number(raw);
+      if (!Number.isInteger(i) || i < 0 || i >= LED_COUNT) continue;
+      if (hasColor) {
+        on[i] = true;
+        colors[i] = color >>> 0;
+      } else {
+        on[i] = false;
+      }
+    }
+  }
+  renderLamps();
+  return true;
+}
+
+function clearLocal() {
+  on.fill(false);
+  colors.fill(0);
+  renderLamps();
+}
+
+function setCmdStatus(text, ok) {
+  cmdStatus.className = 'cmd-status' + (ok === true ? ' ok' : ok === false ? ' err' : '');
+  cmdStatus.textContent = text;
+}
+
+cmdForm.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  let arr;
+  try {
+    arr = JSON.parse(cmdInput.value);
+  } catch (err) {
+    setCmdStatus('Invalid JSON', false);
+    return;
+  }
+  if (!Array.isArray(arr)) {
+    setCmdStatus('Must be a JSON array', false);
+    return;
+  }
   try {
     const r = await fetch('/set', {
       method: 'POST',
@@ -65,46 +117,37 @@ async function postSet() {
       body: JSON.stringify(arr)
     });
     if (!r.ok) throw new Error(await r.text() || ('HTTP ' + r.status));
-    selected.clear();
-    updateHint();
-    renderLamps();
-  } catch (e) {
-    alert('Set failed: ' + e.message);
-    updateHint();
+    applyCommand(arr);
+    setCmdStatus('OK', true);
+  } catch (err) {
+    setCmdStatus(err.message, false);
   }
-}
+});
 
-async function postClear() {
+btnClear.onclick = async () => {
   btnClear.disabled = true;
   try {
     const r = await fetch('/clear', { method: 'POST' });
     if (!r.ok) throw new Error(await r.text() || ('HTTP ' + r.status));
-    selected.clear();
-    updateHint();
-    renderLamps();
-  } catch (e) {
-    alert('Clear failed: ' + e.message);
+    clearLocal();
+    setCmdStatus('Cleared', true);
+  } catch (err) {
+    setCmdStatus(err.message, false);
   } finally {
     btnClear.disabled = false;
   }
-}
-
-btnSet.onclick = postSet;
-btnClear.onclick = postClear;
+};
 
 function connectWs() {
   const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
   ws = new WebSocket(proto + '//' + location.hostname + ':81/');
-  ws.binaryType = 'arraybuffer';
   ws.onopen = () => setWs(true, 'Lamps online');
   ws.onclose = () => { setWs(false, 'Lamps offline — reconnecting…'); setTimeout(connectWs, 1500); };
   ws.onerror = () => ws.close();
   ws.onmessage = (ev) => {
     try {
-      const text = typeof ev.data === 'string'
-        ? ev.data
-        : new TextDecoder('utf-8').decode(ev.data);
-      applyState(JSON.parse(text));
+      const text = typeof ev.data === 'string' ? ev.data : new TextDecoder().decode(ev.data);
+      applyCommand(JSON.parse(text));
     } catch (_) { /* ignore */ }
   };
 }
@@ -303,8 +346,9 @@ fetch('/api/info').then(r => r.json()).then(j => {
   if (j.version) {
     document.getElementById('ver').textContent = j.version;
   }
-  applyState(j);
+  applyCommand(j.leds || []);
 }).catch(() => {});
 
+renderLamps();
 setView('lamps');
 connectWs();

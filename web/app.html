@@ -26,11 +26,27 @@
 </header>
 <main id="lamps" class="lamps" aria-label="Lamps"></main>
 <footer>
-  <div class="row controls">
-    <button id="btnSet" type="button">Set</button>
-    <button class="ghost" id="btnClear" type="button">Clear</button>
-    <span class="hint" id="hint">Select lamps, then Set — or Clear all</span>
-  </div>
+  <form class="cmd-form" id="cmdForm">
+    <label class="cmd-label" for="cmdInput">Command JSON (indices 0–99)</label>
+    <textarea id="cmdInput" spellcheck="false">[
+  {
+    "color": 16750848,
+    "leds": [1, 15, 99]
+  },
+  {
+    "color": "#ff0000",
+    "leds": [20, 21]
+  },
+  {
+    "leds": [33, 42]
+  }
+]</textarea>
+    <div class="row controls">
+      <button id="btnSend" type="submit">Send</button>
+      <button class="ghost" id="btnClear" type="button">Clear all</button>
+      <span class="cmd-status" id="cmdStatus"></span>
+    </div>
+  </form>
   <div class="foot-meta">
     <span class="ver" id="ver">…</span>
     <a class="gh" href="https://github.com/teterevlev/esp32-serial-over-wifi-ota" target="_blank" rel="noopener">github.com/teterevlev/esp32-serial-over-wifi-ota</a>

@@ -2,9 +2,9 @@
 
 [Русский](README-ru.md)
 
-ESP32 web Serial terminal with OTA and drag-and-drop firmware upload. The device joins Wi‑Fi on its own (or starts an access point for setup). It is reachable as `oleg-maket-<id>.local`. From the browser you can read/write Serial and flash updates — after the first wired flash, a cable is optional.
+ESP32 web UI with 100 lamps, OTA, and drag-and-drop firmware upload. The device joins Wi‑Fi on its own (or starts an access point for setup). It is reachable as `oleg-maket-<id>.local`. From the browser you can turn lamps on and off with command JSON and flash updates — after the first wired flash, a cable is optional.
 
-![Web Serial terminal](doc/img/1_terminal.png)
+![Lamps web UI](doc/img/1_terminal.png)
 
 ## 1. Install Arduino CLI
 
@@ -44,7 +44,7 @@ winget install ArduinoSA.CLI
 arduino-cli config init
 arduino-cli core update-index
 arduino-cli core install esp32:esp32
-arduino-cli lib install WebSockets   # required by this project — see [§ 8](#8-esp32-serial-over-wifi)
+arduino-cli lib install WebSockets   # required by this project — see [§ 8](#8-lamps-and-command-json)
 ```
 
 ## 2. Build
@@ -111,52 +111,66 @@ Build and OTA in one step:
 2. Menu ☰ → Firmware upload.
 3. Drop a `.bin` from `build/` onto the screen (or choose a file).
 
-## 8. ESP32 Serial over Wi‑Fi
+## 8. Lamps and command JSON
 
-Whatever you write to Serial on the computer appears in the device web terminal — and the other way around: text typed in the web terminal goes to Serial.
+The web UI shows 100 lamps indexed **0–99**. State is on-screen for now (an addressable strip comes later). A command is a JSON array of groups:
 
-### Over USB
+- if `"color"` is set — those lamps turn **on** with that color: an RGB integer (`16750848`) or an HTML string (`"#ff9900"`);
+- if `"color"` is omitted — those lamps turn **off**;
+- groups apply in order; a repeated index keeps the last group;
+- indices outside 0–99 are skipped.
 
-```bash
-./scripts/monitor.sh <port>
+```json
+[
+  {
+    "color": 16750848,
+    "leds": [1, 15, 99]
+  },
+  {
+    "color": "#ff0000",
+    "leds": [20, 21]
+  },
+  {
+    "leds": [33, 42]
+  }
+]
 ```
 
-Example: `./scripts/monitor.sh /dev/cu.usbserial-0001`.
-
-Or from the project folder:
-
-```bash
-arduino-cli monitor --port /dev/cu.usbserial-0001 --config baudrate=115200
-```
+This turns on 1, 15, 99 with `16750848` (`#ff9900`), 20 and 21 with `"#ff0000"`, and turns off 33 and 42.
 
 ### In the web UI
 
 1. Open `http://oleg-maket-<id>.local/`.
-2. Type in the field at the bottom.
-3. **Send WS** (Enter) — send over WebSocket (bidirectional: device Serial output also appears in the chat, tagged implicitly as RX).
-4. **Send POST** — one-shot write via HTTP; the chat shows `[POST 200]` (or another status code). No Serial read-back on this path.
-5. Outgoing lines are tagged `[WS]` or `[POST <code>]`.
-
-### Character encoding (known limitation)
-
-The browser side is **UTF‑8**. Bytes from the USB serial port are forwarded to the page as **WebSocket binary** (so non‑UTF‑8 input no longer kills the socket with a UTF‑8 decode error).
-
-There is **no** on-device CP1251↔UTF‑8 conversion. A Windows terminal (e.g. Termite) that still uses a legacy code page will show mojibake either way. For reliable bridging, stick to **ASCII**, or set the PC terminal to **UTF‑8** if it supports that. Full charset bridging is out of scope for now.
+2. Paste JSON into the form at the bottom and click **Send** (`POST /set`).
+3. **Clear all** turns every lamp off (`POST /clear`).
+4. Other open tabs update over WebSocket (same JSON).
 
 ### HTTP API
 
-Write to Serial (body is written as-is; response is `OK`, no read from the port):
-
 ```bash
-curl -X POST --data 'hello' http://oleg-maket-<id>.local/serial
+curl -X POST http://oleg-maket-<id>.local/set \
+  -H 'Content-Type: application/json' \
+  --data '[{"color":16750848,"leds":[1,15,99]},{"leds":[33,42]}]'
 ```
 
-Also accepts form fields `data` or `text`.
+Turn everything off:
+
+```bash
+curl -X POST http://oleg-maket-<id>.local/clear
+```
+
+The same JSON can be sent as text on WebSocket `:81`.
 
 Device status (JSON: host, ip, mode, wifi, rssi, uptime, heap, ws clients, …):
 
 ```bash
 curl http://oleg-maket-<id>.local/status
+```
+
+Snapshot of lamps that are on (same command format in the `leds` field):
+
+```bash
+curl http://oleg-maket-<id>.local/api/info
 ```
 
 ## 9. Flashing from Arduino IDE
