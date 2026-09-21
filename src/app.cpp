@@ -48,5 +48,6 @@ void App::loop() {
   }
   httpServer_.loop();
   lamps_.loop();
+  httpServer_.loop();
   wifiService_.loop();
 }

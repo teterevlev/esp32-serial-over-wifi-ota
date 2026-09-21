@@ -25,8 +25,11 @@ class Lamps {
  private:
   void clearAll();
   void broadcastState();
+  void queueBroadcast();
+  void flushBroadcast();
   bool parseIndexArray(const String &body, int *outIdx, int maxOut, int &outCount) const;
 
   App &app_;
   bool on_[kOutputPinsCount] = {};
+  bool pendingBroadcast_ = false;
 };

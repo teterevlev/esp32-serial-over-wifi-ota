@@ -8,9 +8,14 @@ void Lamps::begin() {
   }
   app_.webSocket().begin();
   app_.webSocket().onEvent(onWsEvent);
+  // Drop stale browser tabs so broadcastTXT does not block on a dead TCP (default 5s).
+  app_.webSocket().enableHeartbeat(15000, 3000, 2);
 }
 
-void Lamps::loop() { app_.webSocket().loop(); }
+void Lamps::loop() {
+  app_.webSocket().loop();
+  flushBroadcast();
+}
 
 void Lamps::clearAll() {
   for (int i = 0; i < kOutputPinsCount; i++) {
@@ -40,6 +45,16 @@ String Lamps::stateJson() const {
 void Lamps::broadcastState() {
   String json = stateJson();
   app_.webSocket().broadcastTXT(json);
+}
+
+void Lamps::queueBroadcast() { pendingBroadcast_ = true; }
+
+void Lamps::flushBroadcast() {
+  if (!pendingBroadcast_) {
+    return;
+  }
+  pendingBroadcast_ = false;
+  broadcastState();
 }
 
 bool Lamps::parseIndexArray(const String &body, int *outIdx, int maxOut, int &outCount) const {
@@ -76,6 +91,15 @@ bool Lamps::parseIndexArray(const String &body, int *outIdx, int maxOut, int &ou
   return false;
 }
 
+namespace {
+
+void sendPlain(WebServer &server, int code, const char *body) {
+  server.sendHeader("Connection", "close");
+  server.send(code, "text/plain", body);
+}
+
+}  // namespace
+
 void Lamps::handleSet() {
   WebServer &server = app_.server();
   String body;
@@ -83,14 +107,14 @@ void Lamps::handleSet() {
     body = server.arg("plain");
   }
   if (body.length() > kMaxBodySize) {
-    server.send(400, "text/plain", "Bad Request");
+    sendPlain(server, 400, "Bad Request");
     return;
   }
 
   int indices[kMaxPinsPerRequest];
   int count = 0;
   if (!parseIndexArray(body, indices, kMaxPinsPerRequest, count) || count == 0) {
-    server.send(400, "text/plain", "Bad Request");
+    sendPlain(server, 400, "Bad Request");
     return;
   }
 
@@ -103,19 +127,19 @@ void Lamps::handleSet() {
     }
   }
   if (applied == 0) {
-    server.send(400, "text/plain", "Bad Request");
+    sendPlain(server, 400, "Bad Request");
     return;
   }
 
-  broadcastState();
-  server.send(200, "text/plain", "OK");
+  sendPlain(server, 200, "OK");
+  queueBroadcast();
 }
 
 void Lamps::handleClear() {
   WebServer &server = app_.server();
   clearAll();
-  broadcastState();
-  server.send(200, "text/plain", "OK");
+  sendPlain(server, 200, "OK");
+  queueBroadcast();
 }
 
 void Lamps::onWsEvent(uint8_t num, WStype_t type, uint8_t * /*payload*/, size_t /*length*/) {
